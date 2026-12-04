@@ -1,6 +1,8 @@
 # FincraftHub — Finance Workspace
 
-FincraftHub is the parent finance platform for accounting, costing, FP&A, financial modelling, valuation, data analysis and compliance workflows.
+The application is served from `index.html`. Legacy brochure pages and their unused template assets have been retired; the workspace now opens directly into finance tools.
+
+FincraftHub is an independent browser-based finance workspace for accounting, costing, FP&A, financial modelling, valuation, data analysis and compliance workflows.
 
 ## Platform architecture
 
