@@ -1,0 +1,73 @@
+
+.fch-hidden{display:none!important}
+.fch-auth-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(5,10,12,.76);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.fch-auth-panel{width:min(100%,470px);background:var(--panel,#171b1d);color:var(--text,#f4f5ef);border:1px solid var(--line,rgba(255,255,255,.18));box-shadow:12px 12px 0 rgba(0,0,0,.25);padding:25px;position:relative}
+.fch-auth-kicker,.fch-kicker{font:600 10px/1.4 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#929b94)}
+.fch-auth-title{font:700 30px/1 'Space Grotesk',sans-serif;letter-spacing:-.05em;margin:12px 0 8px}
+.fch-auth-copy{font-size:13px;color:var(--muted,#929b94);line-height:1.6;margin:0 0 20px}
+.fch-auth-close{position:absolute;right:17px;top:16px;border:1px solid var(--line);background:transparent;color:inherit;width:34px;height:34px;font-size:18px;cursor:pointer}
+.fch-auth-tabs{display:flex;gap:7px;margin:0 0 18px}
+.fch-auth-tabs button{flex:1;border:1px solid var(--line);padding:10px 8px;background:transparent;color:inherit;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.07em;cursor:pointer}
+.fch-auth-tabs button.active{background:var(--lime,#d5ff52);color:#141817;border-color:#141817}
+.fch-auth-field{display:grid;gap:7px;margin:12px 0}
+.fch-auth-field label{font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.09em;color:var(--muted)}
+.fch-auth-field input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--input,rgba(255,255,255,.05));color:inherit;padding:13px 14px;font:14px 'Space Grotesk',sans-serif;outline:none}
+.fch-auth-field input:focus{border-color:var(--lime,#d5ff52)}
+.fch-auth-submit{width:100%;border:1px solid #121615;background:var(--lime,#d5ff52);color:#121615;padding:14px;margin-top:8px;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.09em;cursor:pointer}
+.fch-auth-submit:disabled{opacity:.6;cursor:wait}
+.fch-auth-magic{width:100%;border:1px solid var(--line);background:transparent;color:inherit;padding:12px;margin-top:8px;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.07em;cursor:pointer}
+.fch-auth-message{min-height:20px;color:var(--muted);font-size:12px;line-height:1.5;margin:12px 0 0}
+.fch-auth-message.error{color:#ff977d}
+.fch-auth-message.success{color:#a9dd77}
+.fch-auth-foot{font-size:11px;line-height:1.5;color:var(--muted);margin:16px 0 0}
+.fch-user-pill{font:600 9px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:var(--muted);margin-left:8px}
+.fch-calendar-page{display:grid;gap:18px}
+.fch-calendar-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.fch-calendar-head h1{font:700 clamp(34px,5vw,58px)/.95 'Space Grotesk',sans-serif;letter-spacing:-.065em;margin:9px 0}
+.fch-calendar-head p{color:var(--muted);font-size:13px;max-width:620px;line-height:1.55;margin:0}
+.fch-calendar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fch-calendar-actions select,.fch-calendar-actions button,.fch-month-nav button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 12px;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.05em;cursor:pointer}
+.fch-calendar-actions a{color:var(--text);font:600 10px 'IBM Plex Mono',monospace;text-decoration:none;border-bottom:1px solid var(--lime);padding:8px 0}
+.fch-calendar-shell{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);gap:14px;align-items:start}
+.fch-calendar-board,.fch-calendar-agenda,.fch-calendar-add{background:var(--panel);border:1px solid var(--line);min-width:0}
+.fch-calendar-board{padding:16px}
+.fch-month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
+.fch-month-nav strong{font:700 20px 'Space Grotesk';letter-spacing:-.04em}
+.fch-weekdays,.fch-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.fch-weekdays span{text-align:center;font:600 9px 'IBM Plex Mono',monospace;color:var(--muted);padding:7px 0}
+.fch-day{position:relative;min-height:76px;border:1px solid var(--line);background:transparent;color:var(--text);text-align:left;padding:8px 7px;display:flex;flex-direction:column;gap:7px;cursor:pointer;min-width:0}
+.fch-day:hover,.fch-day.selected{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.fch-day.outside{opacity:.35}
+.fch-day.today .fch-day-num{background:var(--lime);color:#111;padding:3px 5px}
+.fch-day-num{font:600 11px 'IBM Plex Mono',monospace;align-self:flex-start}
+.fch-day-dots{display:flex;gap:3px;flex-wrap:wrap}
+.fch-day-dots i{width:5px;height:5px;border-radius:50%;background:var(--lime);display:block}
+.fch-day-dots i.personal{background:#ff986f}
+.fch-day-count{font:9px 'IBM Plex Mono',monospace;color:var(--muted)}
+.fch-calendar-agenda{padding:16px}
+.fch-agenda-title{font:700 20px 'Space Grotesk';letter-spacing:-.04em;margin:0 0 5px}
+.fch-agenda-date{font:10px 'IBM Plex Mono',monospace;color:var(--muted);margin-bottom:14px}
+.fch-event-row{border-top:1px solid var(--line);padding:13px 0;display:grid;gap:6px}
+.fch-event-row:first-child{border-top:0}
+.fch-event-title{font:600 13px 'Space Grotesk';line-height:1.35}
+.fch-event-meta{font:9px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:var(--muted);line-height:1.5}
+.fch-event-desc{font-size:11px;line-height:1.55;color:var(--muted);white-space:pre-wrap}
+.fch-event-row a{font:600 9px 'IBM Plex Mono',monospace;color:var(--text);text-decoration:underline;text-decoration-color:var(--lime);text-underline-offset:3px}
+.fch-event-badge{display:inline-flex;align-items:center;width:max-content;padding:4px 6px;border:1px solid var(--line);font:600 8px 'IBM Plex Mono',monospace;letter-spacing:.05em;color:var(--muted)}
+.fch-event-badge.verified{color:#9cd777;border-color:rgba(156,215,119,.45)}
+.fch-event-badge.review{color:#ffc078;border-color:rgba(255,192,120,.45)}
+.fch-empty{font-size:12px;line-height:1.6;color:var(--muted);padding:16px 0}
+.fch-calendar-bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fch-calendar-add{padding:16px}
+.fch-calendar-add h3{font:700 17px 'Space Grotesk';margin:0 0 6px}
+.fch-calendar-add p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+.fch-add-form{display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px}
+.fch-add-form input{min-width:0;width:100%;box-sizing:border-box;background:var(--input,rgba(255,255,255,.05));border:1px solid var(--line);color:var(--text);padding:11px;font:12px 'Space Grotesk'}
+.fch-add-form button{border:1px solid #111;background:var(--lime);color:#111;padding:0 13px;font:700 9px 'IBM Plex Mono',monospace;cursor:pointer}
+.fch-source-note{font-size:10px;color:var(--muted);line-height:1.5;margin:0}
+.fch-load-note{font:10px 'IBM Plex Mono',monospace;color:var(--muted);padding:8px 0}
+.fch-account-card{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px}
+.fch-account-card button{border:0;background:transparent;color:var(--text);font:600 10px 'IBM Plex Mono',monospace;text-decoration:underline;cursor:pointer}
+.fch-calendar-shell .fch-calendar-board,.fch-calendar-shell .fch-calendar-agenda{border-radius:0}
+@media(max-width:900px){.fch-calendar-shell{grid-template-columns:1fr}.fch-calendar-agenda{min-height:170px}}
+@media(max-width:620px){.fch-calendar-board,.fch-calendar-agenda,.fch-calendar-add{padding:10px}.fch-day{min-height:55px;padding:6px 4px}.fch-month-grid,.fch-weekdays{gap:3px}.fch-day-num{font-size:10px}.fch-day-count{font-size:8px}.fch-calendar-bottom{grid-template-columns:1fr}.fch-add-form{grid-template-columns:1fr 1fr}.fch-add-form button{grid-column:1/-1;padding:12px}.fch-auth-panel{padding:20px}}
