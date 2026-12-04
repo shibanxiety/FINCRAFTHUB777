@@ -1,7 +1,13 @@
+  if(!Number.isFinite(check)||Math.abs(check)>1)balanced=false;
+  rows.push({revenue,ebitda,dep,ebit,interest,tax,ni,capex,delta,ncash,ndebt,check});
+  cash=ncash;ar=nar;inv=ninv;ppe=nppe;ap=nap;debt=ndebt;equity=nequity;nwc=nnwc;totalNI+=ni;
+ }
+ const z=rows[4],table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>₹ / YEAR</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr></thead><tbody>'+[["Revenue","revenue"],["EBITDA","ebitda"],["Depreciation","dep"],["EBIT","ebit"],["Interest","interest"],["Tax","tax"],["PAT","ni"],["Capex","capex"],["Change in NWC","delta"],["Closing cash","ncash"],["Closing debt","ndebt"],["Balance check","check"]].map(([n,k])=>'<tr><td>'+n+'</td>'+rows.map(x=>'<td>'+F(x[k],0)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+ results([metric("Year 5 revenue",M(z.revenue)),metric("Year 5 EBITDA",M(z.ebitda),F(z.ebitda/z.revenue*100,1)+"% margin"),metric("Year 5 PAT",M(z.ni)),metric("Year 5 closing cash",M(z.ncash)),metric("Year 5 closing debt",M(z.ndebt)),metric("Five-year total PAT",M(totalNI))],(balanced?"<strong>MODEL CHECK: BALANCED</strong>":"<strong>MODEL CHECK: REVIEW BALANCE SHEET</strong>")+"<br>Opening equity is the balancing figure. "+table,balanced?"BALANCED / 5-YEAR MODEL":"MODEL REVIEW REQUIRED");
 }
 function workingCapital(){
  const rev=V("wcRevenue"),c=V("wcCogs"),i=V("wcInventory"),ar=V("wcAR"),ap=V("wcAP"),d=V("wcDays");
- if(rev<=0||c<=0||d<=0||[i,ar,ap].some(x=>x<0)){results([metric("Working capital","—")],"Sales, COGS and days must be positive; balances non-negative.","CHECK INPUTS");return}
+ if(rev<=0||c<=0||d<=0||[i,ar,ap,V("wcCash"),V("wcShortDebt")].some(x=>x<0)){results([metric("Working capital","—")],"Sales, COGS and days must be positive; balances non-negative.","CHECK INPUTS");return}
  const dio=i/c*d,dso=ar/rev*d,dpo=ap/c*d,ccc=dio+dso-dpo;
  results([metric("Days inventory outstanding",F(dio)+" days"),metric("Days sales outstanding",F(dso)+" days"),metric("Days payables outstanding",F(dpo)+" days"),metric("Cash conversion cycle",F(ccc)+" days"),metric("Operating working capital",M(i+ar-ap)),metric("Net cash / (debt)",M(V("wcCash")-V("wcShortDebt")))],"Operating working capital = inventory + receivables − payables. Benchmark cycle duration against prior periods and peers.");
 }
@@ -13,7 +19,7 @@ function scenario(){
  results([metric("Base-case revenue",M(r[4].sales)),metric("Base-case EBITDA",M(r[4].ebitda)),metric("Downside EBITDA",M(r[0].ebitda)),metric("Upside EBITDA",M(r[8].ebitda)),metric("EBITDA sensitivity range",M(r[8].ebitda-r[0].ebitda))],"Nine cases flex growth and EBITDA margin independently. "+table);
 }
 function comps(){
- const peers=$("#compsData").value.trim().split(/\r?\n/).filter(Boolean).map(line=>{const c=line.split(",").map(x=>x.trim()),v=c.slice(1).map(Number);if(c.length!==6||!c[0]||v.some(x=>!Number.isFinite(x)))return null;const [ev,e,r,p,n]=v;if(ev<=0||e<=0||r<=0||p<=0)return null;return{name:c[0],evEbitda:ev/e,evSales:ev/r,pe:(ev-n)/p}}).filter(Boolean);
+ const peers=$("#compsData").value.trim().split(/\r?\n/).filter(Boolean).map(line=>{const c=line.split(",").map(x=>x.trim()),v=c.slice(1).map(Number);if(c.length!==6||!c[0]||v.some(x=>!Number.isFinite(x)))return null;const [ev,e,r,p,n]=v;if(ev<=0||e<=0||r<=0||p<=0||ev-n<=0)return null;return{name:c[0],evEbitda:ev/e,evSales:ev/r,pe:(ev-n)/p}}).filter(Boolean);
  if(peers.length<2){results([metric("Peer set","Need 2+ valid peers")],"Rows: Company, EV, EBITDA, Revenue, PAT, Net Debt. EV, EBITDA, revenue and PAT positive.","CHECK DATA");return}
  const med=a=>{const x=a.slice().sort((p,q)=>p-q);return x.length%2?x[(x.length-1)/2]:(x[x.length/2-1]+x[x.length/2])/2},me=med(peers.map(x=>x.evEbitda)),ms=med(peers.map(x=>x.evSales)),mp=med(peers.map(x=>x.pe)),evE=V("compsTargetEBITDA")*me,evS=V("compsTargetRevenue")*ms,eqP=V("compsTargetPAT")*mp,nd=V("compsTargetDebt");
  const table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>PEER</th><th>EV/EBITDA</th><th>EV/SALES</th><th>P/E</th></tr></thead><tbody>'+peers.map(x=>'<tr><td>'+E(x.name)+'</td><td>'+F(x.evEbitda)+'x</td><td>'+F(x.evSales)+'x</td><td>'+F(x.pe)+'x</td></tr>').join("")+'<tr><td><strong>MEDIAN</strong></td><td>'+F(me)+'x</td><td>'+F(ms)+'x</td><td>'+F(mp)+'x</td></tr></tbody></table></div>';
@@ -26,19 +32,29 @@ function gst(){
  results([metric("Taxable value",M(base)),metric("GST amount",M(tax)),metric("CGST",M(type==="intra"?tax/2:0)),metric("SGST",M(type==="intra"?tax/2:0)),metric("IGST",M(type==="inter"?tax:0)),metric("Cess",M(ct)),metric("Invoice total",M(total))],"GST rate "+F(rate,2)+"%; cess separate. "+(mode==="inclusive"?"Taxable value derived from inclusive amount.":"GST calculated on taxable value.")+" Confirm classification and place of supply before invoicing or filing.");
 }
 function inventory(){
- const method=$("#invMethod").value,lines=$("#invMovements").value.trim().split(/\r?\n/).filter(Boolean),layers=[];let stock=0,cogs=0,added=0,sold=0,rows=[];
+ const method=$("#invMethod").value,lines=$("#invMovements").value.trim().split(/\r?\n/).filter(Boolean),layers=[];let stock=0,cogs=0,added=0,sold=0,average=0,rows=[];
+ const valueNow=()=>method==="fifo"?layers.reduce((s,x)=>s+x.qty*x.rate,0):stock*average;
  for(let i=0;i<lines.length;i++){
   const c=lines[i].split(",").map(x=>x.trim()),type=(c[0]||"").toUpperCase(),qty=Number(c[1]),rate=c[2]===""||c[2]===undefined?NaN:Number(c[2]);
   if(!["OPEN","PURCHASE","SALE"].includes(type)||!Number.isFinite(qty)||qty<=0||(type!=="SALE"&&(!Number.isFinite(rate)||rate<=0))){results([metric("Movement log","Invalid row "+(i+1))],"Use OPEN, PURCHASE or SALE, positive quantity and a positive rate for OPEN / PURCHASE.","CHECK DATA");return}
   let cost=0,unit=0;
-  if(type!=="SALE"){unit=rate;cost=qty*rate;layers.push({qty,rate});stock+=qty;added+=cost}
-  else{if(qty>stock+1e-8){results([metric("Movement log","Insufficient stock")],"Sale on row "+(i+1)+" exceeds stock available in the movement sequence.","CHECK DATA");return}sold+=qty;
-   if(method==="fifo"){let left=qty;while(left>1e-8){const l=layers.find(x=>x.qty>1e-8),take=Math.min(left,l.qty);cost+=take*l.rate;l.qty-=take;left-=take}unit=cost/qty}
-   else{const q=layers.reduce((s,x)=>s+x.qty,0),v=layers.reduce((s,x)=>s+x.qty*x.rate,0);unit=q?v/q:0;cost=qty*unit;let left=qty;while(left>1e-8){const l=layers.find(x=>x.qty>1e-8),take=Math.min(left,l.qty);l.qty-=take;left-=take}}
-   stock-=qty;cogs+=cost}
-  rows.push({type,qty,unit,cost,stock});
+  if(type!=="SALE"){
+   unit=rate;cost=qty*rate;added+=cost;
+   if(method==="fifo")layers.push({qty,rate});
+   else average=(stock*average+qty*rate)/(stock+qty);
+   stock+=qty;
+  }else{
+   if(qty>stock+1e-8){results([metric("Movement log","Insufficient stock")],"Sale on row "+(i+1)+" exceeds stock available in the movement sequence.","CHECK DATA");return}
+   sold+=qty;
+   if(method==="fifo"){
+    let left=qty;while(left>1e-8){const l=layers.find(x=>x.qty>1e-8),take=Math.min(left,l.qty);cost+=take*l.rate;l.qty-=take;left-=take}
+    unit=cost/qty;
+   }else{unit=average;cost=qty*average}
+   stock-=qty;cogs+=cost;
+  }
+  rows.push({type,qty,unit,cost,stock,value:valueNow()});
  }
- const closing=layers.reduce((s,x)=>s+x.qty*x.rate,0),avg=stock?closing/stock:0,table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>TYPE</th><th>QTY</th><th>UNIT COST</th><th>VALUE / COGS</th><th>QTY BALANCE</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.type+'</td><td>'+F(x.qty,2)+'</td><td>'+F(x.unit,2)+'</td><td>'+M(x.cost)+'</td><td>'+F(x.stock,2)+'</td></tr>').join("")+'</tbody></table></div>';
+ const closing=valueNow(),avg=stock?closing/stock:0,table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>TYPE</th><th>QTY</th><th>UNIT COST</th><th>VALUE / COGS</th><th>QTY BALANCE</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.type+'</td><td>'+F(x.qty,2)+'</td><td>'+F(x.unit,2)+'</td><td>'+M(x.cost)+'</td><td>'+F(x.stock,2)+'</td></tr>').join("")+'</tbody></table></div>';
  results([metric("Closing stock quantity",F(stock,2)),metric("Closing inventory value",M(closing)),metric("Closing weighted cost",M(avg)),metric("Cost of goods sold",M(cogs)),metric("Units sold",F(sold,2)),metric("Opening + purchases",M(added))],"Method: "+(method==="fifo"?"FIFO":"moving weighted average")+". Transactions processed in entered order. "+table);
 }
 function labour(){
