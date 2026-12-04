@@ -9,7 +9,7 @@ if(!cfg||!window.supabase||typeof window.supabase.createClient!=="function"){
 const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.fchSupabase=sb;
 const STORE="fch-saved-v1";
-let currentUser=null,authMode="login",calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDate=isoDate(new Date()),publicEvents=[],personalEvents=[],countryCode="IN",calendarBusy=false,pendingDelete=null,calendarError="";
+let currentUser=null,authMode="login",countryOptions=[{id:"IN",name:"India"},{id:"US",name:"United States"},{id:"GB",name:"United Kingdom"},{id:"SG",name:"Singapore"},{id:"HK",name:"Hong Kong"},{id:"JP",name:"Japan"},{id:"NZ",name:"New Zealand"},{id:"PH",name:"Philippines"},{id:"ZA",name:"South Africa"},{id:"ID",name:"Indonesia"}],userInitTask=null,calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDate=isoDate(new Date()),publicEvents=[],personalEvents=[],countryCode="IN",calendarBusy=false,pendingDelete=null,calendarError="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function isoDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
@@ -62,26 +62,21 @@ async function loadPreferences(){
  if(!error&&data&&data.theme){document.documentElement.dataset.theme=data.theme;try{localStorage.setItem("fch-theme",data.theme)}catch(e){}}
 }
 async function initSignedInUser(){
- updateAccountButton();
- await loadPreferences();
- await syncSaved();
- if($("#fchAuthBackdrop"))hideAuth();
+ if(!currentUser)return;
+ if(userInitTask)return userInitTask;
+ const uid=currentUser.id;
+ userInitTask=(async()=>{
+  updateAccountButton();
+  await loadPreferences();
+  await syncSaved();
+  if(currentUser&&currentUser.id===uid&&$("#fchAuthBackdrop"))hideAuth();
+ })().finally(()=>{userInitTask=null});
+ return userInitTask;
 }
 function bindAuth(){
  accountMarkup();
- document.addEventListener("click",e=>{
-  if(e.target.closest("#accountButton")){e.preventDefault();if(currentUser){showAuth("login");$("#fchAuthTitle").textContent="Account connected.";$("#fchAuthCopy").textContent=currentUser.email;$("#fchAuthForm").classList.add("fch-hidden");$("#fchMagicLink").textContent="SIGN OUT";}else{showAuth("login")} }
-  if(e.target.closest("#fchAuthClose")||e.target.id==="fchAuthBackdrop")hideAuth();
-  const mode=e.target.closest("[data-auth-mode]");if(mode){$("#fchAuthForm").classList.remove("fch-hidden");$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";renderAuthMode(mode.dataset.authMode)}
-  if(e.target.closest("#fchMagicLink")){
-   if(currentUser){sb.auth.signOut().then(({error})=>{if(error)authMessage(error.message,"error");else{hideAuth();toastNotice("Signed out.")}});return}
-   const email=$("#fchEmail").value.trim();if(!email){authMessage("Enter your email address first.","error");return}
-   $("#fchMagicLink").disabled=true;
-   sb.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin}}).then(({error})=>{authMessage(error?error.message:"Check your inbox for a secure sign-in link.",error?"error":"success")}).finally(()=>{$("#fchMagicLink").disabled=false});
-  }
- });
  $("#fchAuthForm").addEventListener("submit",async e=>{
-  e.preventDefault();const email=$("#fchEmail").value.trim(),password=$("#fchPassword").value;const btn=$("#fchAuthSubmit");
+  e.preventDefault();const email=$("#fchEmail").value.trim(),password=$("#fchPassword").value,btn=$("#fchAuthSubmit");
   if(!email||!password){authMessage("Enter your email and password.","error");return}
   if(authMode==="signup"&&password.length<8){authMessage("Use a password with at least 8 characters.","error");return}
   btn.disabled=true;btn.textContent=authMode==="signup"?"CREATING ACCOUNT…":"SIGNING IN…";authMessage("");
@@ -90,8 +85,7 @@ function bindAuth(){
     const fullName=$("#fchFullName").value.trim();
     const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin,data:{full_name:fullName}}});
     if(error)throw error;
-    if(data.session){authMessage("Account created. Your workspace is ready.","success");}
-    else{authMessage("Account created. Check your email to confirm the address, then return here to sign in.","success");}
+    authMessage(data.session?"Account created. Your workspace is ready.":"Account created. Check your email to confirm the address, then return here to sign in.","success");
    }else{
     const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
     authMessage("Signed in. Syncing your workspace…","success");
@@ -100,7 +94,6 @@ function bindAuth(){
   finally{btn.disabled=false;btn.textContent=authMode==="signup"?"CREATE ACCOUNT ↗":"SIGN IN ↗"}
  });
 }
-function toastNotice(message){const t=$("#toast");if(!t)return;t.textContent=message;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
 function dateLabel(d){return new Intl.DateTimeFormat("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(d)}
 function monthLabel(d){return new Intl.DateTimeFormat("en-IN",{month:"long",year:"numeric"}).format(d)}
 function setNavCalendar(){document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.page==="calendar"));const crumb=$("#crumbCurrent");if(crumb)crumb.textContent="REGUCALENDAR"}
@@ -123,7 +116,7 @@ function calendarMarkup(){
  }
  const dayEvents=eventsForDate(selectedDate);
  const agenda=dayEvents.length?dayEvents.map(eventCard).join(""):'<div class="fch-empty">No deadlines or personal events on this date.</div>';
- return '<div class="fch-calendar-page"><header class="fch-calendar-head"><div><div class="fch-kicker">FCH PLATFORM MODULE / COMPLIANCE</div><h1>ReguCalendar<span class="heading-dot">.</span></h1><p>Tax, regulatory and licensing dates alongside your personal calendar. Public dates are shown with their verification status and source trail.</p></div><div class="fch-calendar-actions"><select id="fchCountry" aria-label="Select country"><option value="IN">India</option></select><a href="https://regucalendar.vercel.app/" target="_blank" rel="noopener">FULL REGUCALENDAR ↗</a></div></header><div class="fch-load-note" id="fchCalendarStatus">'+(calendarBusy?"LOADING CALENDAR DATA…":calendarError?esc(calendarError):"OFFICIAL / PUBLISHED DATA · PERSONAL EVENTS REQUIRE SIGN-IN")+'</div><div class="fch-calendar-shell"><section class="fch-calendar-board"><div class="fch-month-nav"><button type="button" id="fchPrevMonth" aria-label="Previous month">←</button><strong>'+esc(monthLabel(d))+'</strong><button type="button" id="fchNextMonth" aria-label="Next month">→</button></div><div class="fch-weekdays"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div><div class="fch-month-grid">'+days+'</div></section><aside class="fch-calendar-agenda"><h2 class="fch-agenda-title">Day agenda</h2><div class="fch-agenda-date">'+esc(dateLabel(new Date(selectedDate+"T12:00:00")))+'</div>'+(dayEvents.length?dayEvents.map(eventCard).join(""):agenda)+'</aside></div><div class="fch-calendar-bottom"><section class="fch-calendar-add"><h3>Add a personal event</h3><p>Private to your account. This event is stored in your existing ReguCalendar database.</p>'+(currentUser?'<form class="fch-add-form" id="fchAddEvent"><input id="fchEventTitle" maxlength="160" placeholder="Event title" required><input id="fchEventDate" type="date" value="'+selectedDate+'" required><button type="submit">ADD EVENT +</button></form>':'<div class="fch-account-card"><span>Sign in to create personal events.</span><button type="button" id="fchSignInCalendar">SIGN IN ↗</button></div>')+'</section><p class="fch-source-note">A “SOURCE FOUND” label means a relevant primary source has been identified but the date or applicability remains under review. It is not presented as a confirmed legal deadline. For the full calendar workflow, open ReguCalendar.</p></div></div>';
+ return '<div class="fch-calendar-page"><header class="fch-calendar-head"><div><div class="fch-kicker">FCH PLATFORM MODULE / COMPLIANCE</div><h1>ReguCalendar<span class="heading-dot">.</span></h1><p>Tax, regulatory and licensing dates alongside your personal calendar. Public dates are shown with their verification status and source trail.</p></div><div class="fch-calendar-actions"><select id="fchCountry" aria-label="Select country"><option value="IN" selected>India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="SG">Singapore</option><option value="HK">Hong Kong</option><option value="JP">Japan</option><option value="NZ">New Zealand</option><option value="PH">Philippines</option><option value="ZA">South Africa</option><option value="ID">Indonesia</option></select><a href="https://regucalendar.vercel.app/" target="_blank" rel="noopener">FULL REGUCALENDAR ↗</a></div></header><div class="fch-load-note" id="fchCalendarStatus">'+(calendarBusy?"LOADING CALENDAR DATA…":calendarError?esc(calendarError):"OFFICIAL / PUBLISHED DATA · PERSONAL EVENTS REQUIRE SIGN-IN")+'</div><div class="fch-calendar-shell"><section class="fch-calendar-board"><div class="fch-month-nav"><button type="button" id="fchPrevMonth" aria-label="Previous month">←</button><strong>'+esc(monthLabel(d))+'</strong><button type="button" id="fchNextMonth" aria-label="Next month">→</button></div><div class="fch-weekdays"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div><div class="fch-month-grid">'+days+'</div></section><aside class="fch-calendar-agenda"><h2 class="fch-agenda-title">Day agenda</h2><div class="fch-agenda-date">'+esc(dateLabel(new Date(selectedDate+"T12:00:00")))+'</div>'+(dayEvents.length?dayEvents.map(eventCard).join(""):agenda)+'</aside></div><div class="fch-calendar-bottom"><section class="fch-calendar-add"><h3>Add a personal event</h3><p>Private to your account. This event is stored in your existing ReguCalendar database.</p>'+(currentUser?'<form class="fch-add-form" id="fchAddEvent"><input id="fchEventTitle" maxlength="160" placeholder="Event title" required><input id="fchEventDate" type="date" value="'+selectedDate+'" required><button type="submit">ADD EVENT +</button></form>':'<div class="fch-account-card"><span>Sign in to create personal events.</span><button type="button" id="fchSignInCalendar">SIGN IN ↗</button></div>')+'</section><p class="fch-source-note">A “SOURCE FOUND” label means a relevant primary source has been identified but the date or applicability remains under review. It is not presented as a confirmed legal deadline. For the full calendar workflow, open ReguCalendar.</p></div></div>';
 }
 async function loadCalendarData(){
  if(calendarBusy)return;calendarBusy=true;calendarError="";
@@ -136,15 +129,6 @@ async function loadCalendarData(){
  if(a.error){calendarError="PUBLIC CALENDAR FEED UNAVAILABLE · "+a.error.message;publicEvents=[]}else publicEvents=a.data||[];
  if(b.error){console.warn("Personal events could not load",b.error.message);personalEvents=[]}else personalEvents=b.data||[];
  calendarBusy=false;renderCalendar();const s=$("#fchCalendarStatus");if(s)s.textContent=calendarError||((publicEvents.length)+" PUBLIC EVENTS · "+(personalEvents.length)+" PERSONAL EVENTS · STATUS LABELS SHOWN");
-}
-async function loadCountries(){
- const select=$("#fchCountry");if(!select)return;
- const {data,error}=await sb.from("countries").select("id,name").eq("active",true).order("name");
- if(error){console.warn("Country list could not load",error.message);return}
- const countries=data||[];
- select.innerHTML=countries.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
- select.value=countries.some(c=>c.id==="IN")?"IN":(countries[0]?countries[0].id:"IN");
- countryCode=select.value;
 }
 async function addPersonalEvent(e){
  e.preventDefault();if(!currentUser){showAuth("login");return}
@@ -163,7 +147,6 @@ function renderCalendar(){
  main.querySelectorAll("[data-fch-date]").forEach(b=>b.addEventListener("click",()=>{selectedDate=b.dataset.fchDate;renderCalendar()}));
  const country=$("#fchCountry");country.addEventListener("change",()=>{countryCode=country.value;loadCalendarData()});
  $("#fchAddEvent")?.addEventListener("submit",addPersonalEvent);
- $("#fchSignInCalendar")?.addEventListener("click",()=>showAuth("login"));
  main.querySelectorAll("[data-fch-delete-event]").forEach(b=>b.addEventListener("click",async()=>{
   const {error}=await sb.from("user_calendar_events").delete().eq("id",b.dataset.fchDeleteEvent).eq("user_id",currentUser.id);
   if(error){toastNotice("Could not delete event: "+error.message);return}await loadCalendarData();toastNotice("Personal event deleted.");
@@ -172,55 +155,69 @@ function renderCalendar(){
 async function openCalendar(){
  if(!$("#mainContent"))return;
  calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
- renderCalendar();await loadCountries();await loadCalendarData();
+ renderCalendar();await loadCalendarData();
 }
 function bindWorkspaceClicks(){
  document.addEventListener("click",e=>{
   const datePage=e.target.closest('[data-page="calendar"]');
   if(datePage){e.preventDefault();e.stopImmediatePropagation();document.body.classList.remove("sidebar-open");openCalendar();return}
-  if(e.target.closest("#accountButton")){e.preventDefault();if(currentUser){showAuth("login");$("#fchAuthTitle").textContent="Account connected.";$("#fchAuthCopy").textContent=currentUser.email;$("#fchAuthForm").classList.add("fch-hidden");$("#fchMagicLink").textContent="SIGN OUT"}else showAuth("login");return}
+  if(e.target.closest("#accountButton")){
+   e.preventDefault();showAuth("login");
+   if(currentUser){
+    $("#fchAuthTitle").textContent="Account connected.";$("#fchAuthCopy").textContent=currentUser.email;
+    $("#fchAuthForm").classList.add("fch-hidden");
+    document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.add("fch-hidden"));
+    $("#fchMagicLink").textContent="SIGN OUT";
+   }else{
+    $("#fchAuthForm").classList.remove("fch-hidden");
+    document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));
+    $("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";
+   }
+   return;
+  }
   if(e.target.closest("#fchAuthClose")||e.target.id==="fchAuthBackdrop"){hideAuth();return}
-  const mode=e.target.closest("[data-auth-mode]");if(mode){$("#fchAuthForm").classList.remove("fch-hidden");$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";renderAuthMode(mode.dataset.authMode);return}
+  const mode=e.target.closest("[data-auth-mode]");
+  if(mode){
+   $("#fchAuthForm").classList.remove("fch-hidden");$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";
+   document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));
+   renderAuthMode(mode.dataset.authMode);return;
+  }
   if(e.target.closest("#fchMagicLink")){
    if(currentUser){sb.auth.signOut().then(({error})=>{if(error)authMessage(error.message,"error");else{hideAuth();toastNotice("Signed out.")}});return}
    const email=$("#fchEmail").value.trim();if(!email){authMessage("Enter your email address first.","error");return}
-   $("#fchMagicLink").disabled=true;sb.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin}}).then(({error})=>authMessage(error?error.message:"Check your inbox for a secure sign-in link.",error?"error":"success")).finally(()=>{$("#fchMagicLink").disabled=false});return;
+   $("#fchMagicLink").disabled=true;
+   sb.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin}})
+    .then(({error})=>authMessage(error?"Could not send the email link: "+error.message:"Check your inbox for a secure sign-in link.",error?"error":"success"))
+    .finally(()=>{$("#fchMagicLink").disabled=false});
+   return;
   }
   if(e.target.closest("#fchSignInCalendar")){showAuth("login");return}
   if(e.target.closest("#saveResult")){
    const rows=localRows();if(!rows.length)return;const row=rows[0];
-   const enriched=Object.assign({},row,{inputData:formSnapshot(),outputData:outputSnapshot()});rows[0]=enriched;setLocalRows(rows);
+   const enriched=Object.assign({},row,{inputData:formSnapshot(),outputData:outputSnapshot()});
+   rows[0]=enriched;setLocalRows(rows);
    if(currentUser){insertCalculation(enriched).then(r=>{if(r.error)toastNotice("Saved locally; cloud sync failed.");else toastNotice("Result saved to your FincraftHub account.")})}
    else toastNotice("Result saved on this device. Sign in to sync it.");
    return;
   }
   const del=e.target.closest("[data-delete-saved]");
-  if(del&&pendingDelete&&pendingDelete.cloudId){sb.from("fch_saved_calculations").delete().eq("id",pendingDelete.cloudId).eq("user_id",currentUser?.id||"").then(({error})=>{if(error)toastNotice("Local item deleted; cloud delete failed.")});pendingDelete=null;return}
+  if(del){
+   const target=pendingDelete;pendingDelete=null;
+   if(target&&target.cloudId&&currentUser){
+    sb.from("fch_saved_calculations").delete().eq("id",target.cloudId).eq("user_id",currentUser.id)
+     .then(({error})=>{if(error)toastNotice("Local item deleted; cloud delete failed.")});
+   }
+   return;
+  }
   if(e.target.closest("#themeToggle")){savePreferences();return}
  });
- document.addEventListener("click",e=>{const d=e.target.closest("[data-delete-saved]");if(d)pendingDelete=null});
  document.addEventListener("click",e=>{
   const open=e.target.closest("[data-open-saved]");if(!open)return;
   const row=localRows().find(x=>x.id===open.dataset.openSaved);if(!row||!row.inputData)return;
-  setTimeout(()=>{Object.entries(row.inputData).forEach(([id,value])=>{const el=$("#"+CSS.escape(id));if(el)el.value=value});$("#toolForm")?.dispatchEvent(new Event("input",{bubbles:true}));},0);
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#saveResult"))return;
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#saveResult"))return;
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#saveResult"))return;
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#saveResult"))return;
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#saveResult"))return;
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#saveResult"))return;
+  setTimeout(()=>{
+   Object.entries(row.inputData).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value});
+   $("#toolForm")?.dispatchEvent(new Event("input",{bubbles:true}));
+  },0);
  });
 }
 function capturePendingDelete(e){const b=e.target.closest("[data-delete-saved]");if(b){pendingDelete=localRows().find(x=>x.id===b.dataset.deleteSaved)||null}}
@@ -232,7 +229,7 @@ bindWorkspaceClicks();
 sb.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;updateAccountButton();
  if(currentUser){Promise.resolve().then(initSignedInUser).catch(err=>console.warn("Account initialisation issue",err))}
- else{personalEvents=[];updateAccountButton()}
+ else{personalEvents=[];updateAccountButton();if($("#fchCalendarStatus"))loadCalendarData()}
 });
 sb.auth.getSession().then(({data,error})=>{if(error)console.warn("Supabase session could not load",error.message);currentUser=data?.session?.user||null;updateAccountButton();if(currentUser)initSignedInUser().catch(err=>console.warn(err))});
 window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb};
