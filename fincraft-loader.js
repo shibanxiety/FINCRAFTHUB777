@@ -9,6 +9,10 @@
     const script=document.createElement("script");
     script.textContent=parts.join("");
     document.head.appendChild(script);
+    const platform=document.createElement("script");
+    platform.src="fincraft-platform.js";
+    platform.onerror=()=>console.error("FincraftHub platform module could not load.");
+    document.body.appendChild(platform);
   }).catch(error=>{
     console.error("FincraftHub failed to initialise",error);
     const main=document.querySelector("#mainContent");
