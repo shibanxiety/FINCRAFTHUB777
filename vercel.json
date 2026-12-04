@@ -1,0 +1,54 @@
+{
+  "redirects": [
+    {
+      "source": "/services.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/services",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/about.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/registration.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/registration",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/bot.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/bot",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
+}
