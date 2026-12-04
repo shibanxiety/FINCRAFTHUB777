@@ -123,12 +123,21 @@ async function loadCalendarData(){
  const status=$("#fchCalendarStatus");if(status)status.textContent="LOADING CALENDAR DATA…";
  const first=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1),last=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0);
  const start=isoDate(first),end=isoDate(last);
- const publicPromise=sb.from("calendar_public_events").select("event_id,country_id,category_id,event_date,title,description,period,jurisdiction,authority_name,source_url,source_label,event_kind,verification_status,publication_status,event_type").eq("country_id",countryCode).gte("event_date",start).lte("event_date",end).order("event_date",{ascending:true});
- const personalPromise=currentUser?sb.from("user_calendar_events").select("id,title,start_date,end_date,all_day,start_time,end_time,location,description,color,source_url,source_title").gte("end_date",start).lte("start_date",end).order("start_date",{ascending:true}):Promise.resolve({data:[],error:null});
- const [a,b]=await Promise.all([publicPromise,personalPromise]);
- if(a.error){calendarError="PUBLIC CALENDAR FEED UNAVAILABLE · "+a.error.message;publicEvents=[]}else publicEvents=a.data||[];
- if(b.error){console.warn("Personal events could not load",b.error.message);personalEvents=[]}else personalEvents=b.data||[];
- calendarBusy=false;renderCalendar();const s=$("#fchCalendarStatus");if(s)s.textContent=calendarError||((publicEvents.length)+" PUBLIC EVENTS · "+(personalEvents.length)+" PERSONAL EVENTS · STATUS LABELS SHOWN");
+ try{
+  const publicPromise=sb.from("calendar_public_events").select("event_id,country_id,category_id,event_date,title,description,period,jurisdiction,authority_name,source_url,source_label,event_kind,verification_status,publication_status,event_type").eq("country_id",countryCode).gte("event_date",start).lte("event_date",end).order("event_date",{ascending:true});
+  const personalPromise=currentUser?sb.from("user_calendar_events").select("id,title,start_date,end_date,all_day,start_time,end_time,location,description,color,source_url,source_title").gte("end_date",start).lte("start_date",end).order("start_date",{ascending:true}):Promise.resolve({data:[],error:null});
+  const [a,b]=await Promise.all([publicPromise,personalPromise]);
+  if(a.error){calendarError="PUBLIC CALENDAR FEED UNAVAILABLE · "+a.error.message;publicEvents=[]}else publicEvents=a.data||[];
+  if(b.error){console.warn("Personal events could not load",b.error.message);personalEvents=[]}else personalEvents=b.data||[];
+ }catch(error){
+  calendarError="CALENDAR CONNECTION UNAVAILABLE · "+(error?.message||"Check your connection and try again");
+  publicEvents=[];personalEvents=[];
+  console.warn("Calendar request failed",error);
+ }finally{calendarBusy=false}
+ if($("#mainContent")?.querySelector(".fch-calendar-page")){
+  renderCalendar();
+  const s=$("#fchCalendarStatus");if(s)s.textContent=calendarError||((publicEvents.length)+" PUBLIC EVENTS · "+(personalEvents.length)+" PERSONAL EVENTS · STATUS LABELS SHOWN");
+ }
 }
 async function addPersonalEvent(e){
  e.preventDefault();if(!currentUser){showAuth("login");return}
