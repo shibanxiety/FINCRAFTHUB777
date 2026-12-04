@@ -1,7 +1,7 @@
 (()=>{
   if(window.__FCH_FINCRAFT_LOADING__)return;
   window.__FCH_FINCRAFT_LOADING__=true;
-  Promise.all(["fincraft-part-00.txt","fincraft-part-01.txt"].map(async path=>{
+  Promise.all(["fincraft-part-00.txt","fincraft-part-01.txt","fincraft-part-02.txt","fincraft-part-03.txt"].map(async path=>{
     const response=await fetch(path,{cache:"force-cache"});
     if(!response.ok)throw new Error("FincraftHub module could not load: "+path);
     return response.text();
