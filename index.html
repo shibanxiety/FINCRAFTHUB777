@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="fincraft.css">
+  <link rel="stylesheet" href="fincraft-platform.css">
 </head>
 <body>
   <div class="app-shell">
@@ -23,6 +24,7 @@
         <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span><span>Overview</span><kbd>01</kbd></button>
         <button class="nav-item" data-page="tools"><span class="nav-icon">▦</span><span>All tools</span><kbd>02</kbd></button>
         <button class="nav-item" data-page="saved"><span class="nav-icon">◇</span><span>Saved work</span><kbd>03</kbd></button>
+        <button class="nav-item" data-page="calendar"><span class="nav-icon">◷</span><span>ReguCalendar</span><kbd>04</kbd></button>
       </nav>
       <div class="sidebar-label section-label">TOOLBOX</div>
       <nav class="category-nav">
@@ -55,7 +57,7 @@
           <label class="global-search"><span>⌕</span><input type="search" id="globalSearch" placeholder="Find a tool..." autocomplete="off"><kbd>⌘ K</kbd></label>
           <span class="topbar-divider"></span>
           <button class="icon-button" id="themeToggle" aria-label="Toggle theme" title="Toggle light / dark">◐</button>
-          <a class="avatar" href="contact.html" title="Contact FincraftHub">F</a>
+          <button class="avatar" id="accountButton" type="button" aria-label="Sign in to FincraftHub" title="Account">S</button>
         </div>
       </header>
 
@@ -90,7 +92,7 @@
         </section>
 
         <section class="welcome-strip">
-          <div class="welcome-left"><span class="status-pulse"></span><span>YOUR WORKSPACE IS READY</span><span class="mono muted">LOCAL-FIRST TOOLS · NO SPREADSHEET CHAOS</span></div>
+          <div class="welcome-left"><span class="status-pulse"></span><span>YOUR WORKSPACE IS READY</span><span class="mono muted">ACCOUNT-SYNCED SAVED WORK · CONNECTED CALENDAR</span></div>
           <div class="welcome-right mono"><span id="todayLabel">DEC 04, 2026</span><span class="welcome-divider"></span><span>FCH / 001</span></div>
         </section>
 
@@ -123,6 +125,8 @@
   </div>
   <div class="mobile-scrim" id="mobileScrim"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="fincraft-config.js"></script>
   <script src="fincraft-loader.js"></script>
 </body>
 </html>
