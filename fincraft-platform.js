@@ -229,7 +229,7 @@ bindWorkspaceClicks();
 sb.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;updateAccountButton();
  if(currentUser){Promise.resolve().then(initSignedInUser).catch(err=>console.warn("Account initialisation issue",err))}
- else{personalEvents=[];updateAccountButton();if($("#fchCalendarStatus"))loadCalendarData()}
+ else{personalEvents=[];setLocalRows(localRows().filter(x=>!x.cloudId));updateAccountButton();if($("#fchCalendarStatus"))loadCalendarData()}
 });
 sb.auth.getSession().then(({data,error})=>{if(error)console.warn("Supabase session could not load",error.message);currentUser=data?.session?.user||null;updateAccountButton();if(currentUser)initSignedInUser().catch(err=>console.warn(err))});
 window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb};
