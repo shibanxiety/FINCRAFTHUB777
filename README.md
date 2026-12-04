@@ -1,60 +1,52 @@
-# FincraftHub
+# FincraftHub — Finance OS
 
-# [GitHub Page](<https://shibanxiety.github.io/FINCRAFTHUB777/>)
-# [Azure Static Web](https://calm-dune-03a4d1110.4.azurestaticapps.net/)
+FincraftHub is evolving into a finance-first workspace for accounting, costing, FP&A, financial modelling, valuation and data visualisation.
 
-## Core Azure Services :
-1. Azure STATIC WEB APP
-2. Azure STORAGE
+## Product direction
 
-## Azure AI Service
-1. Azure AI BOT SERVICES
+A browser-first finance toolkit with a futuristic neo-brutalist visual language, switchable dark and light themes, a searchable tool directory, quick-launch cards, category workbenches and calculation snapshots saved locally in the browser.
 
-## Project Overview
+## Live calculator modules in this preview
 
-FincraftHub is a dynamic and innovative fintech consultancy website designed to revolutionize the way individuals and businesses navigate the complex landscape of financial technology. This platform aims to provide comprehensive solutions, expert advice, and cutting-edge insights to empower clients in making informed financial decisions.
+- Break-even analysis, contribution and margin of safety
+- DCF valuation using FCFF, WACC, terminal growth, enterprise value and equity value
+- Financial ratio analyser
+- Cost sheet builder
+- Budget versus actual and favourable/adverse variance analysis
+- NPV, IRR and simple payback
+- Straight-line and written-down-value depreciation schedules
+- Loan EMI calculator
+- Material price, usage and cost variances
+- Five-year driver-based revenue and EBITDA forecast
+- WACC and CAPM
+- Chart Studio with bar, line and area charts plus SVG and CSV export
 
-## Objectives
+## Platform tools
 
-1. **Consultancy Services:**
-   - Offer a range of consultancy services spanning financial technology, digital transformation, and strategic planning.
+**ReguCalendar** remains the specialist regulatory, tax and licensing calendar within the FincraftHub ecosystem:
 
-2. **Education Hub:**
-   - Establish a knowledge-sharing platform to educate clients about emerging fintech trends, regulatory changes, and best practices in the industry.
+- https://regucalendar.vercel.app/
 
-3. **Networking Hub:**
-   - Facilitate connections between fintech professionals, businesses, and investors to foster collaboration and growth within the financial technology ecosystem.
-  
-### * AZURE RESOURCE GROUP IMAGE
-<img src="assets/FINCRAFTHUB _ Home__SSD - Brave 27-02-2024 12_57_57.png" alt="An image">
+## Data handling
 
-## LIVE PROJECT DISPLAY ## 
+The current calculators run in the browser. Saved calculation snapshots use browser local storage and are not synced to an account or cloud database. Chart data is processed locally for this preview. This is an analytical workspace, not an audit, tax or investment-advice service.
 
-# HOME PAGE
-<img src="assets/FINCRAFTHUB _ Home__SSD - Brave 29-02-2024 12_11_06.png" alt="An image">
+## Existing FincraftHub pages
 
+The original consultancy and information pages remain in the repository:
 
-# ABOUT
-<img src="assets/FINCRAFTHUB _ Home__SSD - Brave 29-02-2024 12_14_47.png" alt="An image">
+- `about.html`
+- `services.html`
+- `contact.html`
+- `bot.html`
+- `registration.html`
 
+## Technology
 
+Static HTML, CSS and vanilla JavaScript. No build step or front-end framework is required.
 
-# CONTACT
-<img src="assets/FINCRAFTHUB _ Home__SSD - Brave 29-02-2024 12_15_15.png" alt="An image">
+## Preview branch
 
+`fincrafthub-finance-os-preview`
 
-# SERVICES
-<img src="assets/FINCRAFTHUB _ Home__SSD - Brave 29-02-2024 12_15_04.png" alt="An image">
-
-
-
-# AZURE BOT 
-<img src="assets/FINCRAFTHUB _ Home__SSD - Brave 27-02-2024 12_50_04.png" alt="An image">
-
-
-
-
-
-
-
-### *FincraftHub is not just a consultancy; it's a dynamic ecosystem that evolves with the fintech landscape, providing unparalleled value, fostering collaboration, and preparing clients for the future of finance.*
+The existing `main` branch and its current hosting destinations have not been replaced by this preview.
