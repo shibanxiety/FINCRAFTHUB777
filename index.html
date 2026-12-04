@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101214">
+  <meta name="theme-color" content="#fbf1f2">
   <meta name="description" content="FincraftHub — a practical workspace for accounting, financial modelling, FP&A and valuation tools.">
   <title>FincraftHub — Finance, calculated.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="fincraft.css">
   <link rel="stylesheet" href="fincraft-platform.css">
+  <link rel="stylesheet" href="fincraft-liquid.css">
 </head>
 <body>
   <div class="app-shell">
@@ -21,18 +22,18 @@
       </a>
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="primary-nav">
-        <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span><span>Overview</span><kbd>01</kbd></button>
-        <button class="nav-item" data-page="tools"><span class="nav-icon">▦</span><span>All tools</span><kbd>02</kbd></button>
-        <button class="nav-item" data-page="saved"><span class="nav-icon">◇</span><span>Saved work</span><kbd>03</kbd></button>
-        <button class="nav-item" data-page="calendar"><span class="nav-icon">◷</span><span>ReguCalendar</span><kbd>04</kbd></button>
+        <button class="nav-item active" type="button" title="Overview" aria-label="Overview" data-page="overview"><span class="nav-icon">⌂</span><span>Overview</span><kbd>01</kbd></button>
+        <button class="nav-item" type="button" title="All finance tools" aria-label="All finance tools" data-page="tools"><span class="nav-icon">▦</span><span>All tools</span><kbd>02</kbd></button>
+        <button class="nav-item" type="button" title="Saved work" aria-label="Saved work" data-page="saved"><span class="nav-icon">◇</span><span>Saved work</span><kbd>03</kbd></button>
+        <button class="nav-item" type="button" title="ReguCalendar" aria-label="ReguCalendar" data-page="calendar"><span class="nav-icon">◷</span><span>ReguCalendar</span><kbd>04</kbd></button>
       </nav>
       <div class="sidebar-label section-label">TOOLBOX</div>
       <nav class="category-nav">
-        <button class="nav-item" data-category="Accounting"><span class="nav-icon">▤</span><span>Accounting</span><b>06</b></button>
-        <button class="nav-item" data-category="Costing"><span class="nav-icon">⌗</span><span>Costing & MIS</span><b>04</b></button>
-        <button class="nav-item" data-category="FP&A"><span class="nav-icon">↗</span><span>FP&A</span><b>05</b></button>
-        <button class="nav-item" data-category="Valuation"><span class="nav-icon">◈</span><span>Valuation</span><b>04</b></button>
-        <button class="nav-item" data-category="Data Studio"><span class="nav-icon">▥</span><span>Data Studio</span><b>01</b></button>
+        <button class="nav-item" type="button" title="Accounting" aria-label="Accounting" data-category="Accounting"><span class="nav-icon">▤</span><span>Accounting</span><b>06</b></button>
+        <button class="nav-item" type="button" title="Costing and MIS" aria-label="Costing and MIS" data-category="Costing"><span class="nav-icon">⌗</span><span>Costing & MIS</span><b>04</b></button>
+        <button class="nav-item" type="button" title="FP&A" aria-label="FP&A" data-category="FP&A"><span class="nav-icon">↗</span><span>FP&A</span><b>05</b></button>
+        <button class="nav-item" type="button" title="Valuation" aria-label="Valuation" data-category="Valuation"><span class="nav-icon">◈</span><span>Valuation</span><b>04</b></button>
+        <button class="nav-item" type="button" title="Data Studio" aria-label="Data Studio" data-category="Data Studio"><span class="nav-icon">▥</span><span>Data Studio</span><b>01</b></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="platform-card">
@@ -54,70 +55,13 @@
         <div class="topbar-right">
           <label class="global-search"><span>⌕</span><input type="search" id="globalSearch" placeholder="Find a tool..." autocomplete="off"><kbd>⌘ K</kbd></label>
           <span class="topbar-divider"></span>
-          <button class="icon-button" id="themeToggle" aria-label="Toggle theme" title="Toggle light / dark">◐</button>
+          <button class="icon-button theme-toggle" type="button" id="themeToggle" aria-label="Toggle theme" title="Toggle light / dark">◐</button>
           <button class="avatar" id="accountButton" type="button" aria-label="Sign in to FincraftHub" title="Account">S</button>
         </div>
       </header>
 
-      <main id="mainContent" class="main-content" tabindex="-1">
-        <section class="hero-block">
-          <div class="hero-copy">
-            <div class="eyebrow"><span class="eyebrow-square"></span> THE FINANCE OPERATING DESK <span class="eyebrow-line"></span> <span class="mono">IND / GLOBAL</span></div>
-            <h1>Finance,<br><em>calculated.</em></h1>
-            <p class="hero-description">A sharper workspace for the numbers behind every decision. Calculate, model, analyse and turn financial data into something useful.</p>
-            <div class="hero-actions">
-              <button class="button button-primary" data-page="tools">EXPLORE ALL TOOLS <span>↗</span></button>
-              <button class="button button-ghost" data-tool-id="break-even">OPEN BREAK-EVEN <span>→</span></button>
-            </div>
-            <div class="hero-foot mono"><span>01 / ACCOUNTING</span><span>02 / FP&A</span><span>03 / VALUATION</span></div>
-          </div>
-          <div class="hero-visual" aria-label="Abstract finance data illustration">
-            <div class="visual-top"><span>FCH / SIGNAL MAP</span><span class="mono">FIG. 001</span></div>
-            <div class="visual-grid">
-              <div class="visual-axis y-axis"><span>100</span><span>075</span><span>050</span><span>025</span><span>000</span></div>
-              <svg viewBox="0 0 520 270" role="img" aria-label="Abstract ascending financial line chart">
-                <defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="currentColor" opacity=".32"/></pattern></defs>
-                <rect width="520" height="270" fill="url(#dots)"/>
-                <path d="M0 218H520M0 164H520M0 110H520M0 56H520" class="grid-line"/>
-                <path d="M8 221 L68 188 L124 198 L183 145 L238 159 L294 104 L349 123 L406 70 L458 84 L512 29" class="chart-line"/>
-                <path d="M8 221 L68 188 L124 198 L183 145 L238 159 L294 104 L349 123 L406 70 L458 84 L512 29 L512 270 L8 270Z" class="chart-fill"/>
-                <circle cx="294" cy="104" r="6" class="chart-point"/><circle cx="512" cy="29" r="7" class="chart-point last"/>
-              </svg>
-              <div class="visual-tag"><small>MODEL STATUS</small><strong>READY<span> / 01</span></strong></div>
-            </div>
-            <div class="visual-bottom"><span>ANALYSIS / MODEL / DECISION</span><span class="mono">25° 18' 00.0"N</span></div>
-          </div>
-        </section>
-
-        <section class="welcome-strip">
-          <div class="welcome-left"><span class="status-pulse"></span><span>YOUR WORKSPACE IS READY</span><span class="mono muted">ACCOUNT-SYNCED SAVED WORK · CONNECTED CALENDAR</span></div>
-          <div class="welcome-right mono"><span id="todayLabel">DEC 04, 2026</span><span class="welcome-divider"></span><span>FCH / 001</span></div>
-        </section>
-
-        <section class="section-block">
-          <div class="section-heading"><div><div class="eyebrow">START WITH A SHORTCUT</div><h2>Quick launch<span class="heading-dot">.</span></h2></div><button class="text-button" data-page="tools">VIEW TOOL DIRECTORY <span>↗</span></button></div>
-          <div class="quick-grid" id="quickTools"></div>
-        </section>
-
-        <section class="section-block category-section">
-          <div class="section-heading"><div><div class="eyebrow">BUILT AROUND FINANCE WORKFLOWS</div><h2>Pick your workbench<span class="heading-dot">.</span></h2></div><p class="section-note">From ledger-level calculations to boardroom valuation.</p></div>
-          <div class="workbench-grid" id="categoryCards"></div>
-        </section>
-
-        <section class="section-block lower-grid">
-          <div class="callout-panel">
-            <div class="eyebrow">FROM COMPLIANCE TO CONTROL</div>
-            <h2>One calendar.<br><em>Fewer surprises.</em></h2>
-            <p>Bring regulatory, tax and licensing deadlines into the same finance workflow. ReguCalendar remains its own specialist tool inside the FincraftHub ecosystem.</p>
-            <a class="button button-primary" href="https://regucalendar.vercel.app/" target="_blank" rel="noopener">LAUNCH REGUCALENDAR <span>↗</span></a>
-            <span class="callout-index mono">PLATFORM TOOL / 01</span>
-          </div>
-          <div class="recent-panel">
-            <div class="section-heading compact"><div><div class="eyebrow">YOUR LAST STEP</div><h2>Recent work<span class="heading-dot">.</span></h2></div><button class="icon-button" data-page="saved" aria-label="View saved work">→</button></div>
-            <div id="recentWork" class="recent-empty"><span class="empty-mark">＋</span><div><strong>No recent calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div></div>
-          </div>
-        </section>
-        <footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>BUILT FOR CLEARER FINANCIAL THINKING.</span></footer>
+      <main id="mainContent" class="main-content" tabindex="-1" aria-live="polite">
+        <section class="workspace-loading"><span class="loading-orb"></span><strong>Preparing your finance workspace</strong><small>Loading calculators, saved work and calendar connection</small></section>
       </main>
     </div>
   </div>
