@@ -1,0 +1,98 @@
+  if(!Number.isFinite(check)||Math.abs(check)>1)balanced=false;
+  rows.push({revenue,ebitda,dep,ebit,interest,tax,ni,capex,delta,ncash,ndebt,check});
+  cash=ncash;ar=nar;inv=ninv;ppe=nppe;ap=nap;debt=ndebt;equity=nequity;nwc=nnwc;totalNI+=ni;
+ }
+ const z=rows[4],table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>₹ / YEAR</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr></thead><tbody>'+[["Revenue","revenue"],["EBITDA","ebitda"],["Depreciation","dep"],["EBIT","ebit"],["Interest","interest"],["Tax","tax"],["PAT","ni"],["Capex","capex"],["Change in NWC","delta"],["Closing cash","ncash"],["Closing debt","ndebt"],["Balance check","check"]].map(([n,k])=>'<tr><td>'+n+'</td>'+rows.map(x=>'<td>'+F(x[k],0)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+ results([metric("Year 5 revenue",M(z.revenue)),metric("Year 5 EBITDA",M(z.ebitda),F(z.ebitda/z.revenue*100,1)+"% margin"),metric("Year 5 PAT",M(z.ni)),metric("Year 5 closing cash",M(z.ncash)),metric("Year 5 closing debt",M(z.ndebt)),metric("Five-year total PAT",M(totalNI))],(balanced?"<strong>MODEL CHECK: BALANCED</strong>":"<strong>MODEL CHECK: REVIEW BALANCE SHEET</strong>")+"<br>Opening equity is the balancing figure. "+table,balanced?"BALANCED / 5-YEAR MODEL":"MODEL REVIEW REQUIRED");
+}
+function workingCapital(){
+ const rev=V("wcRevenue"),c=V("wcCogs"),i=V("wcInventory"),ar=V("wcAR"),ap=V("wcAP"),d=V("wcDays");
+ if(rev<=0||c<=0||d<=0||[i,ar,ap,V("wcCash"),V("wcShortDebt")].some(x=>x<0)){results([metric("Working capital","—")],"Sales, COGS and days must be positive; balances non-negative.","CHECK INPUTS");return}
+ const dio=i/c*d,dso=ar/rev*d,dpo=ap/c*d,ccc=dio+dso-dpo;
+ results([metric("Days inventory outstanding",F(dio)+" days"),metric("Days sales outstanding",F(dso)+" days"),metric("Days payables outstanding",F(dpo)+" days"),metric("Cash conversion cycle",F(ccc)+" days"),metric("Operating working capital",M(i+ar-ap)),metric("Net cash / (debt)",M(V("wcCash")-V("wcShortDebt")))],"Operating working capital = inventory + receivables − payables. Benchmark cycle duration against prior periods and peers.");
+}
+function scenario(){
+ const rev=V("scRevenue"),g=V("scGrowth")/100,m=V("scMargin")/100,gs=V("scGrowthStep")/100,ms=V("scMarginStep")/100;
+ if(rev<=0||g<=-1||m<0||m>1||gs<0||ms<0||V("scNetDebt")<0||V("scShares")<=0){results([metric("Scenario status","Check inputs")],"Revenue and shares positive; growth above −100%; margin 0–100%; steps and net debt non-negative.","CHECK INPUTS");return}
+ const r=[];[-1,0,1].forEach((x,i)=>[-1,0,1].forEach((y,j)=>{const growth=g+x*gs,margin=m+y*ms,sales=rev*(1+growth);r.push({label:["Downside","Base","Upside"][i]+" / "+["Low","Base","High"][j],growth,margin,sales,ebitda:sales*margin})}));
+ const table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>CASE</th><th>GROWTH</th><th>EBITDA MARGIN</th><th>REVENUE</th><th>EBITDA</th></tr></thead><tbody>'+r.map(x=>'<tr><td>'+x.label+'</td><td>'+F(x.growth*100,1)+'%</td><td>'+F(x.margin*100,1)+'%</td><td>'+M(x.sales)+'</td><td>'+M(x.ebitda)+'</td></tr>').join("")+'</tbody></table></div>';
+ results([metric("Base-case revenue",M(r[4].sales)),metric("Base-case EBITDA",M(r[4].ebitda)),metric("Downside EBITDA",M(r[0].ebitda)),metric("Upside EBITDA",M(r[8].ebitda)),metric("EBITDA sensitivity range",M(r[8].ebitda-r[0].ebitda))],"Nine cases flex growth and EBITDA margin independently. "+table);
+}
+function comps(){
+ const peers=$("#compsData").value.trim().split(/\r?\n/).filter(Boolean).map(line=>{const c=line.split(",").map(x=>x.trim()),v=c.slice(1).map(Number);if(c.length!==6||!c[0]||v.some(x=>!Number.isFinite(x)))return null;const [ev,e,r,p,n]=v;if(ev<=0||e<=0||r<=0||p<=0||ev-n<=0)return null;return{name:c[0],evEbitda:ev/e,evSales:ev/r,pe:(ev-n)/p}}).filter(Boolean);
+ if(peers.length<2){results([metric("Peer set","Need 2+ valid peers")],"Rows: Company, EV, EBITDA, Revenue, PAT, Net Debt. EV, EBITDA, revenue and PAT positive.","CHECK DATA");return}
+ const med=a=>{const x=a.slice().sort((p,q)=>p-q);return x.length%2?x[(x.length-1)/2]:(x[x.length/2-1]+x[x.length/2])/2},me=med(peers.map(x=>x.evEbitda)),ms=med(peers.map(x=>x.evSales)),mp=med(peers.map(x=>x.pe)),evE=V("compsTargetEBITDA")*me,evS=V("compsTargetRevenue")*ms,eqP=V("compsTargetPAT")*mp,nd=V("compsTargetDebt");
+ const table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>PEER</th><th>EV/EBITDA</th><th>EV/SALES</th><th>P/E</th></tr></thead><tbody>'+peers.map(x=>'<tr><td>'+E(x.name)+'</td><td>'+F(x.evEbitda)+'x</td><td>'+F(x.evSales)+'x</td><td>'+F(x.pe)+'x</td></tr>').join("")+'<tr><td><strong>MEDIAN</strong></td><td>'+F(me)+'x</td><td>'+F(ms)+'x</td><td>'+F(mp)+'x</td></tr></tbody></table></div>';
+ results([metric("Median EV / EBITDA",F(me)+"x"),metric("Median EV / Sales",F(ms)+"x"),metric("Median P / E",F(mp)+"x"),metric("EV from EBITDA",M(evE)),metric("EV from Sales",M(evS)),metric("Equity value from P/E",M(eqP))],"Implied equity bridge: EBITDA method "+M(evE-nd)+"; sales method "+M(evS-nd)+". "+peers.length+" peers. Review peer selection, leases, outliers and accounting consistency. "+table);
+}
+function gst(){
+ const mode=$("#gstMode").value,type=$("#gstType").value,rate=V("gstRate"),cess=V("gstCess"),amount=V("gstAmount");
+ if(amount<0||rate<0||cess<0||rate+cess>100){results([metric("GST calculation","—")],"Amount and rates non-negative; combined rates cannot exceed 100%.","CHECK INPUTS");return}
+ const base=mode==="inclusive"?amount/(1+(rate+cess)/100):amount,tax=base*rate/100,ct=base*cess/100,total=base+tax+ct;
+ results([metric("Taxable value",M(base)),metric("GST amount",M(tax)),metric("CGST",M(type==="intra"?tax/2:0)),metric("SGST",M(type==="intra"?tax/2:0)),metric("IGST",M(type==="inter"?tax:0)),metric("Cess",M(ct)),metric("Invoice total",M(total))],"GST rate "+F(rate,2)+"%; cess separate. "+(mode==="inclusive"?"Taxable value derived from inclusive amount.":"GST calculated on taxable value.")+" Confirm classification and place of supply before invoicing or filing.");
+}
+function inventory(){
+ const method=$("#invMethod").value,lines=$("#invMovements").value.trim().split(/\r?\n/).filter(Boolean),layers=[];let stock=0,cogs=0,added=0,sold=0,average=0,rows=[];
+ const valueNow=()=>method==="fifo"?layers.reduce((s,x)=>s+x.qty*x.rate,0):stock*average;
+ for(let i=0;i<lines.length;i++){
+  const c=lines[i].split(",").map(x=>x.trim()),type=(c[0]||"").toUpperCase(),qty=Number(c[1]),rate=c[2]===""||c[2]===undefined?NaN:Number(c[2]);
+  if(!["OPEN","PURCHASE","SALE"].includes(type)||!Number.isFinite(qty)||qty<=0||(type!=="SALE"&&(!Number.isFinite(rate)||rate<=0))){results([metric("Movement log","Invalid row "+(i+1))],"Use OPEN, PURCHASE or SALE, positive quantity and a positive rate for OPEN / PURCHASE.","CHECK DATA");return}
+  let cost=0,unit=0;
+  if(type!=="SALE"){
+   unit=rate;cost=qty*rate;added+=cost;
+   if(method==="fifo")layers.push({qty,rate});
+   else average=(stock*average+qty*rate)/(stock+qty);
+   stock+=qty;
+  }else{
+   if(qty>stock+1e-8){results([metric("Movement log","Insufficient stock")],"Sale on row "+(i+1)+" exceeds stock available in the movement sequence.","CHECK DATA");return}
+   sold+=qty;
+   if(method==="fifo"){
+    let left=qty;while(left>1e-8){const l=layers.find(x=>x.qty>1e-8),take=Math.min(left,l.qty);cost+=take*l.rate;l.qty-=take;left-=take}
+    unit=cost/qty;
+   }else{unit=average;cost=qty*average}
+   stock-=qty;cogs+=cost;
+  }
+  rows.push({type,qty,unit,cost,stock,value:valueNow()});
+ }
+ const closing=valueNow(),avg=stock?closing/stock:0,table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>TYPE</th><th>QTY</th><th>UNIT COST</th><th>VALUE / COGS</th><th>QTY BALANCE</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.type+'</td><td>'+F(x.qty,2)+'</td><td>'+F(x.unit,2)+'</td><td>'+M(x.cost)+'</td><td>'+F(x.stock,2)+'</td></tr>').join("")+'</tbody></table></div>';
+ results([metric("Closing stock quantity",F(stock,2)),metric("Closing inventory value",M(closing)),metric("Closing weighted cost",M(avg)),metric("Cost of goods sold",M(cogs)),metric("Units sold",F(sold,2)),metric("Opening + purchases",M(added))],"Method: "+(method==="fifo"?"FIFO":"moving weighted average")+". Transactions processed in entered order. "+table);
+}
+function labour(){
+ const sh=V("labourSH"),sr=V("labourSR"),ah=V("labourAH"),ar=V("labourAR"),idle=V("labourIdle");
+ if([sh,sr,ah,ar,idle].some(x=>x<0)||idle>ah){results([metric("Labour variance","—")],"Hours and rates non-negative; idle hours cannot exceed actual hours paid.","CHECK INPUTS");return}
+ const productive=ah-idle,standard=sh*sr,actual=ah*ar,rate=ah*(sr-ar),eff=sr*(sh-productive),idleV=-idle*sr,total=standard-actual;
+ results([metric("Labour cost variance",M(total),total>=0?"Favourable":"Adverse"),metric("Labour rate variance",M(rate),rate>=0?"Favourable":"Adverse"),metric("Labour efficiency variance",M(eff),eff>=0?"Favourable":"Adverse"),metric("Idle-time variance",M(idleV),idleV>=0?"Favourable":"Adverse"),metric("Standard labour cost",M(standard)),metric("Actual labour cost",M(actual))],"Rate + efficiency + idle-time variance = "+M(rate+eff+idleV)+". Total labour cost variance = "+M(total)+". Positive values are favourable.");
+}
+function mis(){
+ const rev=V("misRevenue"),br=V("misBudgetRevenue"),prev=V("misPrevRevenue"),c=V("misCogs"),bc=V("misBudgetCogs"),op=V("misOpex"),bo=V("misBudgetOpex"),pat=V("misPAT"),cash=V("misCash"),ar=V("misAR"),inv=V("misInventory"),oca=V("misCA"),ap=V("misAP"),ocl=V("misCL"),debt=V("misDebt"),eq=V("misEquity");
+ if(rev<=0||br<0||prev<=0||c<0||bc<0||op<0||bo<0||[cash,ar,inv,oca,ap,ocl,debt].some(x=>x<0)||eq<=0){results([metric("MIS report","Check inputs")],"Revenue and prior-period revenue positive; costs and balances non-negative; equity positive.","CHECK INPUTS");return}
+ const gp=rev-c,ebitda=gp-op,ca=cash+ar+inv+oca,cl=ap+ocl,nwc=ca-cl,nd=debt-cash,rows=[["Revenue",rev,br,rev-br],["COGS",c,bc,bc-c],["Gross profit",gp,null,null],["Operating expenses",op,bo,bo-op],["EBITDA proxy",ebitda,null,null],["Profit after tax",pat,null,null]];
+ const table='<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>METRIC</th><th>ACTUAL</th><th>BUDGET</th><th>VARIANCE</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x[0]+'</td><td>'+M(x[1])+'</td><td>'+(x[2]===null?"—":M(x[2]))+'</td><td>'+(x[3]===null?"—":M(x[3]))+'</td></tr>').join("")+'</tbody></table></div>',csv="Metric,Actual,Budget,Variance\n"+rows.map(x=>'"'+x[0]+'",'+x[1]+","+(x[2]??"")+","+(x[3]??"")).join("\n");
+ results([metric("Revenue growth",F((rev/prev-1)*100)+"%"),metric("Revenue vs budget",M(rev-br),rev>=br?"Above budget":"Below budget"),metric("Gross profit margin",F(gp/rev*100)+"%"),metric("EBITDA proxy",M(ebitda),F(ebitda/rev*100)+"% margin"),metric("PAT margin",F(pat/rev*100)+"%"),metric("Current ratio",cl>0?F(ca/cl)+"x":"—"),metric("Net working capital",M(nwc)),metric("Net debt",M(nd)),metric("Debt / equity",F(debt/eq)+"x")],"MIS snapshot. EBITDA proxy assumes operating expenses exclude D&A. Cost variance is favourable when actual cost is below budget. "+table+'<div class="tool-actions"><button class="button button-secondary button-small" id="misExport">EXPORT MIS CSV ↓</button></div>');
+ $("#misExport")?.addEventListener("click",()=>download("fincrafthub-mis-report.csv",csv,"text/csv"));
+}
+
+function calculate(){if(!activeTool)return;const map={"break-even":be,dcf:dcf,ratios:ratios,"cost-sheet":cost,"budget-actual":budget,"npv-irr":npv,depreciation:dep,emi:emi,"material-variance":mat,forecast:forecast,wacc:wacc,"chart-maker":chart,"three-statement":threeStatement,"working-capital":workingCapital,scenario:scenario,comps:comps,gst:gst,inventory:inventory,"labour-variance":labour,mis:mis};(map[activeTool]||function(){})()}
+function saveResult(){if(!activeTool)return;const t=findTool(activeTool),first=$("#toolResults .result-metric strong")?.textContent||"Saved output",summary=$("#toolResults .result-note")?.textContent?.slice(0,90)||"Calculation snapshot",a=getSaved();a.unshift({id:Date.now().toString(36),toolId:activeTool,title:t[1],category:t[2],date:T(),summary:first+" · "+summary.slice(0,55)});setSaved(a.slice(0,50));toast("Result saved in this browser.")}
+function renderTool(id){const t=findTool(id);if(!t)return;if(!t[6]){toast("This tool is in the build queue.");return}const c=cfg(id);if(!c)return;closeSide();shell(t,c)}
+function openPage(p){closeSide();if(p==="overview")overview();if(p==="tools")directory();if(p==="saved")savedPage()}
+function exportSaved(){download("fincrafthub-saved-work.json",JSON.stringify(getSaved(),null,2),"application/json")}
+function initTheme(){const x=localStorage.getItem(THEME);if(x==="light"||x==="dark")document.documentElement.dataset.theme=x;$("#themeToggle").addEventListener("click",()=>{const n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;localStorage.setItem(THEME,n);toast(n==="light"?"Light mode enabled.":"Dark mode enabled.")})}
+document.addEventListener("click",e=>{
+ const p=e.target.closest("[data-page]");if(p){e.preventDefault();openPage(p.dataset.page);return}
+ const c=e.target.closest("[data-category]");if(c){e.preventDefault();closeSide();directory(c.dataset.category);return}
+ const f=e.target.closest("[data-filter]");if(f){directory(f.dataset.filter,$("#directorySearch")?.value||"");return}
+ const t=e.target.closest("[data-tool-id]");if(t){e.preventDefault();renderTool(t.dataset.toolId);return}
+ if(e.target.closest("[data-back]")){directory();return}
+ const o=e.target.closest("[data-open-saved]");if(o){const x=getSaved().find(y=>y.id===o.dataset.openSaved);if(x)renderTool(x.toolId);return}
+ const d=e.target.closest("[data-delete-saved]");if(d){setSaved(getSaved().filter(x=>x.id!==d.dataset.deleteSaved));savedPage();toast("Saved item deleted.");return}
+ if(e.target.closest("#exportSaved")){exportSaved();return}
+ if(e.target.closest("#sidebarToggle")){document.body.classList.toggle("sidebar-open");$("#sidebarToggle").setAttribute("aria-expanded",document.body.classList.contains("sidebar-open"));return}
+ if(e.target.id==="mobileScrim")closeSide();
+});
+$("#globalSearch").addEventListener("input",e=>directory("All",e.target.value));
+$("#globalSearch").addEventListener("focus",()=>{if(currentPage!=="tools")directory("All",$("#globalSearch").value)});
+$("#globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();directory("All",e.target.value)}});
+window.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#globalSearch").focus()}if(e.key==="Escape")closeSide()});
+initTheme();overview();
+})();
