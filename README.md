@@ -1,12 +1,15 @@
-# FincraftHub — Finance OS
+# FincraftHub — Finance Workspace
 
-FincraftHub is evolving into a finance-first workspace for accounting, costing, FP&A, financial modelling, valuation and data visualisation.
+FincraftHub is the parent finance platform for accounting, costing, FP&A, financial modelling, valuation, data analysis and compliance workflows.
 
-## Product direction
+## Platform architecture
 
-A browser-first finance toolkit with a futuristic neo-brutalist visual language, switchable dark and light themes, a searchable tool directory, quick-launch cards, category workbenches and calculation snapshots saved locally in the browser.
+- **Hosting:** independent Vercel project named `fincrafthub`; FincraftHub does not depend on Azure Static Web Apps.
+- **Identity and database:** reuses the existing ReguCalendar Supabase project so existing Auth identities and calendar records remain in place.
+- **Finance modules:** browser-side calculations with account-scoped saved calculation snapshots in Supabase.
+- **ReguCalendar:** a compliance calendar module inside the FincraftHub workspace, backed by the existing published calendar feed and private user-calendar events. The full specialist ReguCalendar application remains available at https://regucalendar.vercel.app/.
 
-## Live calculator modules in this preview
+## Current finance tools
 
 - Break-even analysis, contribution and margin of safety
 - DCF valuation using FCFF, WACC, terminal growth, enterprise value and equity value
@@ -21,32 +24,19 @@ A browser-first finance toolkit with a futuristic neo-brutalist visual language,
 - WACC and CAPM
 - Chart Studio with bar, line and area charts plus SVG and CSV export
 
-## Platform tools
+## Data and security
 
-**ReguCalendar** remains the specialist regulatory, tax and licensing calendar within the FincraftHub ecosystem:
+- Supabase Auth is the shared identity provider.
+- `fch_saved_calculations` stores each user's saved finance work; row-level security restricts records to the owning active account.
+- `fch_workspace_preferences` stores user-specific interface preferences with owner-only row-level security.
+- Existing ReguCalendar deadline, holiday, user, saved-calendar and personal-event tables are retained.
+- Public calendar dates are read from the existing `calendar_public_events` view and rendered with their verification status. Source-found items are labelled as under review, not confirmed deadlines.
+- Personal calendar events use the existing `user_calendar_events` table and its ownership policy.
+- The browser uses only the Supabase publishable key in `fincraft-config.js`; no service-role key is exposed.
+- Calculations execute in the browser. This is an analytical workspace, not an audit, tax or investment-advice service.
 
-- https://regucalendar.vercel.app/
+## Deployment
 
-## Data handling
+Connect this repository to the standalone Vercel project named `fincrafthub`. The repository root is the static web root; no build command is required. Azure Static Web Apps is not part of the FincraftHub deployment path.
 
-The current calculators run in the browser. Saved calculation snapshots use browser local storage and are not synced to an account or cloud database. Chart data is processed locally for this preview. This is an analytical workspace, not an audit, tax or investment-advice service.
-
-## Existing FincraftHub pages
-
-The original consultancy and information pages remain in the repository:
-
-- `about.html`
-- `services.html`
-- `contact.html`
-- `bot.html`
-- `registration.html`
-
-## Technology
-
-Static HTML, CSS and vanilla JavaScript. No build step or front-end framework is required.
-
-## Preview branch
-
-`fincrafthub-finance-os-preview`
-
-The existing `main` branch and its current hosting destinations have not been replaced by this preview.
+The full ReguCalendar app remains at https://regucalendar.vercel.app/ while the integrated calendar runs inside FincraftHub.
