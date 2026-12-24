@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="fincraft.css">
   <link rel="stylesheet" href="fincraft-platform.css">
-  <link rel="stylesheet" href="fincraft-liquid.css">
   <link rel="stylesheet" href="fincraft-premium.css">
+  <link rel="stylesheet" href="fincraft-layout-fixes.css">
 </head>
 <body>
   <div class="app-shell">
@@ -46,11 +46,10 @@
         <div class="side-foot"><span>FCH / 2026</span><span>BUILD 001</span></div>
       </div>
     </aside>
-
     <div class="main-column">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button mobile-menu" id="sidebarToggle" aria-label="Toggle navigation">☰</button>
+          <button class="icon-button mobile-menu" id="sidebarToggle" type="button" aria-label="Collapse navigation" aria-expanded="true" aria-controls="sidebar" title="Collapse or expand navigation">‹</button>
           <div class="breadcrumb"><span>FINCRAFT</span><b>/</b><strong id="crumbCurrent">OVERVIEW</strong></div>
         </div>
         <div class="topbar-right">
@@ -60,7 +59,6 @@
           <button class="avatar" id="accountButton" type="button" aria-label="Sign in to FincraftHub" title="Account">S</button>
         </div>
       </header>
-
       <main id="mainContent" class="main-content" tabindex="-1" aria-live="polite">
         <section class="workspace-loading"><span class="loading-orb"></span><strong>Preparing your finance workspace</strong><small>Loading calculators, saved work and calendar connection</small></section>
       </main>
@@ -72,5 +70,6 @@
   <script src="fincraft-config.js"></script>
   <script src="fincraft-loader.js"></script>
   <script type="module" src="fincraft-motion.js"></script>
+  <script src="fincraft-sidebar.js"></script>
 </body>
 </html>
