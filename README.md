@@ -57,3 +57,11 @@ FincraftHub is an independent browser-based finance workspace for accounting, co
 The repository root is the static web root for the standalone Vercel project `fincrafthub`. No build command is required. Azure Static Web Apps is not part of the FincraftHub deployment path.
 
 The specialist ReguCalendar app remains available at https://regucalendar.vercel.app/.
+
+
+## Interface and motion
+
+- The workspace uses a full-width responsive finance interface with light and dark themes.
+- Tool and workbench identities use locally embedded Lucide SVG paths.
+- Card and view transitions use Motion (`motion@12.23.24`) and respect the reduced-motion accessibility setting.
+- Third-party licence notices are provided in `THIRD_PARTY_NOTICES.md` and `licenses/`.
