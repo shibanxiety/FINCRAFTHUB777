@@ -29,7 +29,7 @@ const PAGE={overview:"chart-no-axes-combined",tools:"calculator",saved:"wallet",
 const svg=(name,cls="")=>'<svg class="fch-lucide '+cls+'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.calculator)+'</svg>';
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const bound=new WeakSet();let lastView=null;
-const spring={type:"spring",stiffness:380,damping:23,mass:.65};
+const spring={type:"spring",stiffness:320,damping:28,mass:.8};
 function decorate(root){
  root.querySelectorAll("[data-tool-id]").forEach(el=>{
   const id=el.dataset.toolId,meta=TOOLS[id];if(!meta)return;
@@ -61,21 +61,21 @@ function bindMotion(el){
  if(bound.has(el))return;bound.add(el);
  el.addEventListener("pointerenter",()=>{
   if(reduced)return;
-  animate(el,{y:-5,scale:1.008},{...spring});
+  animate(el,{y:-2,scale:1.003},{...spring});
   const mark=el.querySelector(".tool-glyph svg,.rail-shortcut-icon svg,.workbench-icon svg");
-  if(mark)animate(mark,{y:-4,rotate:[0,-7,2,0],scale:[1,1.12,1.04]},{...spring,stiffness:460});
+  if(mark)animate(mark,{y:-2,rotate:[0,-2,0],scale:[1,1.04,1]},{...spring,stiffness:360});
  });
  el.addEventListener("pointerleave",()=>reset(el));
- el.addEventListener("focus",()=>{if(!reduced)animate(el,{y:-3,scale:1.004},{...spring})});
+ el.addEventListener("focus",()=>{if(!reduced)animate(el,{y:-1,scale:1.002},{...spring})});
  el.addEventListener("blur",()=>reset(el));
- el.addEventListener("pointerdown",()=>{if(!reduced)animate(el,{scale:.985},{duration:.1})});
- el.addEventListener("pointerup",()=>{if(!reduced)animate(el,{scale:1.008},{...spring})});
+ el.addEventListener("pointerdown",()=>{if(!reduced)animate(el,{scale:.992},{duration:.12})});
+ el.addEventListener("pointerup",()=>{if(!reduced)animate(el,{scale:1.003},{...spring})});
 }
 const root=document.querySelector("#mainContent");
 if(root){new MutationObserver(()=>requestAnimationFrame(()=>decorate(root))).observe(root,{childList:true,subtree:true});decorate(root);}
 document.querySelectorAll(".sidebar .nav-item").forEach(el=>{
  if(bound.has(el))return;bound.add(el);
- el.addEventListener("pointerenter",()=>{if(!reduced)animate(el,{x:3},{duration:.18})});
+ el.addEventListener("pointerenter",()=>{if(!reduced)animate(el,{x:2},{duration:.2})});
  el.addEventListener("pointerleave",()=>{if(!reduced)animate(el,{x:0},{duration:.2})});
 });
 window.FCH_MOTION_READY=true;
