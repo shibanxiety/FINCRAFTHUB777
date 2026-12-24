@@ -42,7 +42,7 @@ function decorate(root){
   const name=el.dataset.category;if(!CAT[name])return;
   const mark=el.querySelector(".workbench-icon");if(mark&&mark.dataset.fchIcon!==name){mark.innerHTML=svg(CAT[name]);mark.dataset.fchIcon=name;}
  });
- root.querySelectorAll(".sidebar .nav-item").forEach(el=>{
+ document.querySelectorAll(".sidebar .nav-item").forEach(el=>{
   const mark=el.querySelector(".nav-icon");if(!mark)return;
   const name=el.dataset.category?CAT[el.dataset.category]:PAGE[el.dataset.page];
   if(name&&mark.dataset.fchIcon!==name){mark.innerHTML=svg(name);mark.dataset.fchIcon=name;}
