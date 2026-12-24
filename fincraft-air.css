@@ -315,3 +315,39 @@ html[data-theme="dark"] .side-foot{border-color:#35443d!important}
   .app-footer{flex-wrap:wrap!important}
 }
 @media(max-width:390px){.result-grid{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Individual tool identities: independent of optional motion module. */
+html[data-theme="light"] .tool-card[data-tool-id="break-even"]{--identity-bg:#f1dfd4;--identity-ink:#924b32;}
+html[data-theme="light"] .tool-card[data-tool-id="dcf"]{--identity-bg:#e5ddef;--identity-ink:#694b89;}
+html[data-theme="light"] .tool-card[data-tool-id="budget-actual"]{--identity-bg:#dbe9dc;--identity-ink:#356b48;}
+html[data-theme="light"] .tool-card[data-tool-id="ratios"]{--identity-bg:#dce6f3;--identity-ink:#365e91;}
+html[data-theme="light"] .tool-card[data-tool-id="cost-sheet"]{--identity-bg:#eee2ca;--identity-ink:#865b23;}
+html[data-theme="light"] .tool-card[data-tool-id="chart-maker"]{--identity-bg:#d5e9e9;--identity-ink:#286d73;}
+html[data-theme="light"] .tool-card[data-tool-id="npv-irr"]{--identity-bg:#e3e7cc;--identity-ink:#626e29;}
+html[data-theme="light"] .tool-card[data-tool-id="depreciation"]{--identity-bg:#e1e4eb;--identity-ink:#52617e;}
+html[data-theme="light"] .tool-card[data-tool-id="emi"]{--identity-bg:#d8e8f1;--identity-ink:#326a8c;}
+html[data-theme="light"] .tool-card[data-tool-id="material-variance"]{--identity-bg:#f0dfc9;--identity-ink:#8e5b2d;}
+html[data-theme="light"] .tool-card[data-tool-id="forecast"]{--identity-bg:#dce9e3;--identity-ink:#33775e;}
+html[data-theme="light"] .tool-card[data-tool-id="wacc"]{--identity-bg:#e9deeb;--identity-ink:#80517f;}
+html[data-theme="light"] .tool-card[data-tool-id="three-statement"]{--identity-bg:#dce2f1;--identity-ink:#4a5f95;}
+html[data-theme="light"] .tool-card[data-tool-id="working-capital"]{--identity-bg:#d5e8e2;--identity-ink:#287568;}
+html[data-theme="light"] .tool-card[data-tool-id="scenario"]{--identity-bg:#e8e1d1;--identity-ink:#79662d;}
+html[data-theme="light"] .tool-card[data-tool-id="comps"]{--identity-bg:#e1dced;--identity-ink:#62518a;}
+html[data-theme="light"] .tool-card[data-tool-id="gst"]{--identity-bg:#f0dcd9;--identity-ink:#994b46;}
+html[data-theme="light"] .tool-card[data-tool-id="inventory"]{--identity-bg:#e1e8d5;--identity-ink:#56743c;}
+html[data-theme="light"] .tool-card[data-tool-id="labour-variance"]{--identity-bg:#eaded3;--identity-ink:#895b45;}
+html[data-theme="light"] .tool-card[data-tool-id="mis"]{--identity-bg:#dce7ee;--identity-ink:#426d86;}
+html[data-theme="light"] .tool-card{background:var(--identity-bg,var(--surface))!important;border:1px solid color-mix(in srgb,var(--identity-ink,var(--muted)) 19%,transparent)!important;border-radius:14px!important;padding:24px 20px!important;min-height:156px!important;box-shadow:none!important;transition:background .2s,border-color .2s!important}
+html[data-theme="light"] .tool-card:hover{background:color-mix(in srgb,var(--identity-bg,var(--surface)) 86%,var(--identity-ink,var(--muted)))!important;border-color:var(--identity-ink,var(--muted))!important}
+html[data-theme="light"] .tool-card .tool-glyph{background:color-mix(in srgb,var(--identity-ink,var(--muted)) 12%,var(--identity-bg,var(--surface)))!important;color:var(--identity-ink,var(--ink))!important}
+html[data-theme="light"] .tool-card-category,html[data-theme="light"] .tool-card-action{color:var(--identity-ink,var(--ink))!important}
+html[data-theme="light"] .tool-card p{color:#46524d!important;font-size:12px!important}
+html[data-theme="light"] .quick-grid,html[data-theme="light"] .directory-grid{gap:18px!important}
+html[data-theme="light"] .workbench-card[data-category="Accounting"]{--identity-bg:#dce6f3;--identity-ink:#365e91}
+html[data-theme="light"] .workbench-card[data-category="Costing"]{--identity-bg:#eee2ca;--identity-ink:#865b23}
+html[data-theme="light"] .workbench-card[data-category="FP&A"]{--identity-bg:#dbe9dc;--identity-ink:#356b48}
+html[data-theme="light"] .workbench-card[data-category="Valuation"]{--identity-bg:#e5ddef;--identity-ink:#694b89}
+html[data-theme="light"] .workbench-card[data-category="Data Studio"]{--identity-bg:#d5e9e9;--identity-ink:#286d73}
+html[data-theme="light"] .workbench-icon{background:var(--identity-bg)!important;color:var(--identity-ink)!important}
+html[data-theme="light"] .workbench-card:hover{background:var(--identity-bg)!important}
+@media(max-width:650px){html[data-theme="light"] .tool-card{padding:20px 16px!important;min-height:140px!important}html[data-theme="light"] .quick-grid,html[data-theme="light"] .directory-grid{gap:12px!important}}
