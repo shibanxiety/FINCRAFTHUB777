@@ -316,38 +316,89 @@ html[data-theme="dark"] .side-foot{border-color:#35443d!important}
 }
 @media(max-width:390px){.result-grid{grid-template-columns:minmax(0,1fr)!important}}
 
-/* Individual tool identities: independent of optional motion module. */
-html[data-theme="light"] .tool-card[data-tool-id="break-even"]{--identity-bg:#f1dfd4;--identity-ink:#924b32;}
-html[data-theme="light"] .tool-card[data-tool-id="dcf"]{--identity-bg:#e5ddef;--identity-ink:#694b89;}
-html[data-theme="light"] .tool-card[data-tool-id="budget-actual"]{--identity-bg:#dbe9dc;--identity-ink:#356b48;}
-html[data-theme="light"] .tool-card[data-tool-id="ratios"]{--identity-bg:#dce6f3;--identity-ink:#365e91;}
-html[data-theme="light"] .tool-card[data-tool-id="cost-sheet"]{--identity-bg:#eee2ca;--identity-ink:#865b23;}
-html[data-theme="light"] .tool-card[data-tool-id="chart-maker"]{--identity-bg:#d5e9e9;--identity-ink:#286d73;}
-html[data-theme="light"] .tool-card[data-tool-id="npv-irr"]{--identity-bg:#e3e7cc;--identity-ink:#626e29;}
-html[data-theme="light"] .tool-card[data-tool-id="depreciation"]{--identity-bg:#e1e4eb;--identity-ink:#52617e;}
-html[data-theme="light"] .tool-card[data-tool-id="emi"]{--identity-bg:#d8e8f1;--identity-ink:#326a8c;}
-html[data-theme="light"] .tool-card[data-tool-id="material-variance"]{--identity-bg:#f0dfc9;--identity-ink:#8e5b2d;}
-html[data-theme="light"] .tool-card[data-tool-id="forecast"]{--identity-bg:#dce9e3;--identity-ink:#33775e;}
-html[data-theme="light"] .tool-card[data-tool-id="wacc"]{--identity-bg:#e9deeb;--identity-ink:#80517f;}
-html[data-theme="light"] .tool-card[data-tool-id="three-statement"]{--identity-bg:#dce2f1;--identity-ink:#4a5f95;}
-html[data-theme="light"] .tool-card[data-tool-id="working-capital"]{--identity-bg:#d5e8e2;--identity-ink:#287568;}
-html[data-theme="light"] .tool-card[data-tool-id="scenario"]{--identity-bg:#e8e1d1;--identity-ink:#79662d;}
-html[data-theme="light"] .tool-card[data-tool-id="comps"]{--identity-bg:#e1dced;--identity-ink:#62518a;}
-html[data-theme="light"] .tool-card[data-tool-id="gst"]{--identity-bg:#f0dcd9;--identity-ink:#994b46;}
-html[data-theme="light"] .tool-card[data-tool-id="inventory"]{--identity-bg:#e1e8d5;--identity-ink:#56743c;}
-html[data-theme="light"] .tool-card[data-tool-id="labour-variance"]{--identity-bg:#eaded3;--identity-ink:#895b45;}
-html[data-theme="light"] .tool-card[data-tool-id="mis"]{--identity-bg:#dce7ee;--identity-ink:#426d86;}
-html[data-theme="light"] .tool-card{background:var(--identity-bg,var(--surface))!important;border:1px solid color-mix(in srgb,var(--identity-ink,var(--muted)) 19%,transparent)!important;border-radius:14px!important;padding:24px 20px!important;min-height:156px!important;box-shadow:none!important;transition:background .2s,border-color .2s!important}
-html[data-theme="light"] .tool-card:hover{background:color-mix(in srgb,var(--identity-bg,var(--surface)) 86%,var(--identity-ink,var(--muted)))!important;border-color:var(--identity-ink,var(--muted))!important}
-html[data-theme="light"] .tool-card .tool-glyph{background:color-mix(in srgb,var(--identity-ink,var(--muted)) 12%,var(--identity-bg,var(--surface)))!important;color:var(--identity-ink,var(--ink))!important}
-html[data-theme="light"] .tool-card-category,html[data-theme="light"] .tool-card-action{color:var(--identity-ink,var(--ink))!important}
-html[data-theme="light"] .tool-card p{color:#46524d!important;font-size:12px!important}
-html[data-theme="light"] .quick-grid,html[data-theme="light"] .directory-grid{gap:18px!important}
-html[data-theme="light"] .workbench-card[data-category="Accounting"]{--identity-bg:#dce6f3;--identity-ink:#365e91}
-html[data-theme="light"] .workbench-card[data-category="Costing"]{--identity-bg:#eee2ca;--identity-ink:#865b23}
-html[data-theme="light"] .workbench-card[data-category="FP&A"]{--identity-bg:#dbe9dc;--identity-ink:#356b48}
-html[data-theme="light"] .workbench-card[data-category="Valuation"]{--identity-bg:#e5ddef;--identity-ink:#694b89}
-html[data-theme="light"] .workbench-card[data-category="Data Studio"]{--identity-bg:#d5e9e9;--identity-ink:#286d73}
-html[data-theme="light"] .workbench-icon{background:var(--identity-bg)!important;color:var(--identity-ink)!important}
-html[data-theme="light"] .workbench-card:hover{background:var(--identity-bg)!important}
-@media(max-width:650px){html[data-theme="light"] .tool-card{padding:20px 16px!important;min-height:140px!important}html[data-theme="light"] .quick-grid,html[data-theme="light"] .directory-grid{gap:12px!important}}
+/* Tactile tool cards: warm mineral faces, quiet graphite details, precise icon accents. */
+html {
+  --card-face:#f2f3ef;
+  --card-edge:#cdd5cd;
+  --card-depth:0 1px 2px rgba(39,51,44,.07), 0 3px 0 -1px #d3d9d1, 0 8px 18px -12px rgba(36,48,40,.22);
+  --card-hover-depth:0 1px 2px rgba(39,51,44,.08), 0 4px 0 -1px #cbd3c9, 0 14px 25px -14px rgba(36,48,40,.32);
+  --card-icon:#e6e9e3;
+}
+html[data-theme="dark"]{
+  --card-face:#1d2828;
+  --card-edge:#3b4945;
+  --card-depth:0 1px 2px #101718,0 3px 0 -1px #121b1b,0 8px 18px -12px #0009;
+  --card-hover-depth:0 1px 2px #101718,0 4px 0 -1px #101818,0 14px 25px -14px #000c;
+  --card-icon:#283634;
+}
+.dashboard-heading,.directory-hero,.category-section,.app-footer{border:0!important}
+.dashboard-heading{min-height:0!important;padding-bottom:30px!important;margin-bottom:34px!important}
+.category-section{padding-top:0!important;margin-top:40px!important}
+.quick-grid,.directory-grid{gap:20px!important}
+.tool-card,.directory-grid .tool-card{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:17px!important;
+  text-align:left!important;min-height:184px!important;padding:22px!important;
+  border:1px solid var(--card-edge)!important;border-radius:13px!important;
+  background:var(--card-face)!important;box-shadow:var(--card-depth)!important;
+  transform:none!important;overflow:hidden!important;
+  transition:box-shadow .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)!important;
+}
+.tool-card:hover,.workbench-grid .workbench-card:hover{
+  background:var(--card-face)!important;border-color:var(--line-strong)!important;
+  box-shadow:var(--card-hover-depth)!important;transform:translateY(-2px)!important;
+}
+.tool-card:active,.workbench-grid .workbench-card:active{transform:translateY(1px)!important;box-shadow:0 1px 2px #0002!important}
+.tool-card:focus-visible,.workbench-card:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important}
+.tool-card-head{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0!important}
+.tool-glyph,.workbench-icon{
+  background:var(--card-icon)!important;color:var(--tool-tone,var(--ink-soft))!important;
+  border:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13)!important;
+}
+.tool-glyph{width:44px!important;height:44px!important;border-radius:10px!important;font:600 23px/1 "DM Sans",sans-serif!important}
+.tool-open-mark{
+  display:grid!important;place-items:center!important;width:32px!important;height:32px!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+  color:var(--muted)!important;font:400 20px/1 "DM Sans",sans-serif!important;
+  transition:color .18s,background .18s!important;
+}
+.tool-card:hover .tool-open-mark{background:var(--card-icon)!important;color:var(--ink)!important}
+.tool-card-copy{display:flex!important;flex-direction:column!important;gap:6px!important}
+.tool-card-category{font:500 11px/1.3 "DM Sans",sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--muted)!important}
+.tool-card h3{font:700 20px/1.25 "Manrope","DM Sans",sans-serif!important;letter-spacing:-.035em!important}
+.tool-card p{font:400 13px/1.55 "DM Sans",sans-serif!important;color:var(--ink-soft)!important;max-width:48ch!important}
+.tool-card-foot{display:none!important}
+.tool-card.coming-soon .tool-card-foot{display:flex!important;margin:0!important}
+.tool-card.coming-soon .tool-open-mark{visibility:hidden!important}
+.tool-card.coming-soon{opacity:.72!important;cursor:not-allowed!important}
+.tool-status.ready,.directory-count-card{display:none!important}
+.directory-grid+.app-footer>span:last-child{display:none!important}
+.directory-results-head small{display:none!important}
+.workbench-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;border:0!important}
+.workbench-grid .workbench-card{
+  min-height:116px!important;padding:16px!important;gap:4px 12px!important;
+  border:1px solid var(--card-edge)!important;border-radius:12px!important;
+  background:var(--card-face)!important;box-shadow:var(--card-depth)!important;
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease)!important;
+}
+.workbench-copy strong{font:700 14px/1.25 "Manrope",sans-serif!important}
+.workbench-copy small{font:400 11px/1.45 "DM Sans",sans-serif!important}
+.workbench-icon{width:34px!important;height:34px!important}
+.workbench-arrow{font-size:16px!important}
+html[data-theme="light"] :is(.tool-card-costing,.workbench-card[data-category="Costing"]){--tool-tone:#946747}
+html[data-theme="light"] :is(.tool-card-accounting,.workbench-card[data-category="Accounting"]){--tool-tone:#496b85}
+html[data-theme="light"] :is(.tool-card-fp-a,.workbench-card[data-category="FP&A"]){--tool-tone:#537963}
+html[data-theme="light"] :is(.tool-card-valuation,.workbench-card[data-category="Valuation"]){--tool-tone:#78668e}
+html[data-theme="light"] :is(.tool-card-data-studio,.workbench-card[data-category="Data Studio"]){--tool-tone:#457d7b}
+html[data-theme="dark"] :is(.tool-card-costing,.workbench-card[data-category="Costing"]){--tool-tone:#c8a47a}
+html[data-theme="dark"] :is(.tool-card-accounting,.workbench-card[data-category="Accounting"]){--tool-tone:#94afc9}
+html[data-theme="dark"] :is(.tool-card-fp-a,.workbench-card[data-category="FP&A"]){--tool-tone:#90b69c}
+html[data-theme="dark"] :is(.tool-card-valuation,.workbench-card[data-category="Valuation"]){--tool-tone:#b6a5ce}
+html[data-theme="dark"] :is(.tool-card-data-studio,.workbench-card[data-category="Data Studio"]){--tool-tone:#85b9b6}
+@media(max-width:1000px){.workbench-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){
+  .quick-grid,.directory-grid,.workbench-grid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+  .tool-card,.directory-grid .tool-card{min-height:168px!important;padding:18px!important;gap:12px!important}
+  .workbench-grid .workbench-card{min-height:82px!important}
+}
+@media(prefers-reduced-motion:reduce){.tool-card,.workbench-card,.tool-open-mark{transition:none!important;transform:none!important}}
