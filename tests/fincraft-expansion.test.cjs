@@ -65,7 +65,8 @@ function integrationSuite(a,source,execute) {
       focus(){this.focused=true;handlers.focus?.({target:this})},
       innerHTML:"",querySelector:()=>null};
   }
-  for(const id of ["mainContent","toast","crumbCurrent","globalSearch","themeToggle","sidebarToggle","mobileScrim","fchCurrency"])dom[id]=element(id);
+  for(const id of ["mainContent","toast","crumbCurrent","globalSearch","themeToggle","sidebarToggle","mobileScrim","fchCurrency","globalSearchPanel","globalSearchClear","globalSearchResults","globalSearchStatus","globalSearchAll"])dom[id]=element(id);
+  dom.globalSearchPanel.hidden=true;dom.globalSearchClear.hidden=true;
   const dimensions={Accounting:6,Costing:4,"FP&A":5,Valuation:4,"Data Studio":1};
   const navs=Object.entries(dimensions).map(([category,count])=>{
     const x=element(category);x.dataset.category=category;x.badge={textContent:String(count).padStart(2,"0")};x.querySelector=s=>s==="b"?x.badge:null;return x
@@ -117,18 +118,30 @@ function integrationSuite(a,source,execute) {
   for(const id of ["bank-reconciliation","dupont-roe","cagr","eoq","cash-flow-indirect"]){ok(main.innerHTML.includes('data-tool-id="'+id+'"'),"Missing card "+id)}
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),null);
   eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),"page");
-  // Keyboard invokes the real global search focus handler and text input event.
+  // Header is the only search surface, and unfiltered directory groups tools into workbenches.
+  ok(!main.innerHTML.includes("directorySearch"));ok(main.innerHTML.includes("directory-category-section"));
   events.keydown({metaKey:false,ctrlKey:true,key:"k",preventDefault(){}});
-  ok(dom.globalSearch.focused);
-  dom.globalSearch.value="DuPont";dom.globalSearch.handlers.input({target:dom.globalSearch});
-  ok(main.innerHTML.includes("1 RESULTS"));ok(main.innerHTML.includes('data-tool-id="dupont-roe"'));ok(!main.innerHTML.includes('data-tool-id="bank-reconciliation"'));
-  // Real category click handler delegates to the correct filtered directory.
+  ok(dom.globalSearch.focused);dom.globalSearch.value="du";dom.globalSearch.handlers.input({target:dom.globalSearch});ok(dom.directoryGrid.innerHTML.includes("DuPont ROE Analysis"));dom.globalSearch.value="DuPont";dom.globalSearch.handlers.input({target:dom.globalSearch});
+  eq(dom.directoryCount.textContent,"1 RESULTS");ok(dom.directoryGrid.innerHTML.includes('data-tool-id="dupont-roe"'));ok(!dom.directoryGrid.innerHTML.includes('data-tool-id="bank-reconciliation"'));
+  const key=(key)=>dom.globalSearch.handlers.keydown({key,preventDefault(){},stopPropagation(){}});
+  key("Escape");eq(dom.globalSearch.value,"");eq(dom.directoryCount.textContent,total+" RESULTS");
   const clickData=(selector,dataset)=>docEvents.click({preventDefault(){},target:{id:"",closest:s=>s===selector?{dataset}:null}});
   clickData("[data-category]",{category:"Accounting"});
-  ok(main.innerHTML.includes(accounting+" RESULTS"));
-  ok(main.innerHTML.includes('data-tool-id="bank-reconciliation"'));
-  ok(!main.innerHTML.includes('data-tool-id="eoq"'));
+  ok(main.innerHTML.includes(accounting+" RESULTS"));ok(main.innerHTML.includes('data-tool-id="bank-reconciliation"'));ok(!main.innerHTML.includes('data-tool-id="eoq"'));
   eq(navs.find(x=>x.dataset.category==="Accounting").getAttribute("aria-current"),"page");eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),null);
+  dom.globalSearch.value="bank rec";dom.globalSearch.handlers.input();eq(dom.directoryCount.textContent,"2 RESULTS");ok(dom.directoryGrid.innerHTML.indexOf("Bank Reconciliation")<dom.directoryGrid.innerHTML.indexOf("CSV Reconciliation"));
+  dom.globalSearch.value="IRR";dom.globalSearch.handlers.input();eq(dom.directoryCount.textContent,"0 RESULTS");ok(dom.directoryGrid.innerHTML.includes("Search all categories"));
+  clickData("[data-filter]",{filter:"All"});ok(main.innerHTML.includes("NPV &amp; IRR"));eq(dom.globalSearch.value,"IRR");
+  dom.globalSearch.value="break even";dom.globalSearch.handlers.input();eq(dom.directoryCount.textContent,"1 RESULTS");ok(dom.directoryGrid.innerHTML.includes("Break-even Analysis"));
+  key("Enter");ok(main.innerHTML.includes("Break-even Analysis"));ok(!dom.directoryGrid);eq(dom.globalSearch.value,"");
+  dom.fixed.value="123456";app.calculate();const resultBefore=dom.toolResults.innerHTML;
+  events.keydown({metaKey:true,ctrlKey:false,key:"k",preventDefault(){}});eq(dom.fixed.value,"123456");eq(dom.toolResults.innerHTML,resultBefore);
+  dom.globalSearch.value="bank reconciliation";dom.globalSearch.handlers.input();eq(dom.globalSearchPanel.hidden,false);ok(dom.globalSearchResults.innerHTML.includes("Bank Reconciliation"));eq(dom.fixed.value,"123456");eq(dom.toolResults.innerHTML,resultBefore);
+  key("Escape");eq(dom.globalSearchPanel.hidden,true);eq(dom.globalSearch.value,"");eq(dom.fixed.value,"123456");eq(dom.toolResults.innerHTML,resultBefore);
+  dom.globalSearch.value="BRS";dom.globalSearch.handlers.input();ok(dom.globalSearchResults.innerHTML.includes("Bank Reconciliation"));key("ArrowDown");eq(dom.globalSearch.getAttribute("aria-activedescendant"),"search-option-0");key("Enter");ok(main.innerHTML.includes("Bank Reconciliation"));eq(dom.globalSearchPanel.hidden,true);
+  clickData("[data-back]",{});eq(dom.globalSearch.value,"BRS");ok(main.innerHTML.includes("1 RESULTS"));ok(main.innerHTML.includes("Bank Reconciliation"));
+  key("Escape");eq(dom.directoryCount.textContent,total+" RESULTS");
+  dom.globalSearch.value="<script>alert(1)</script>";dom.globalSearch.handlers.input();eq(dom.directoryCount.textContent,"0 RESULTS");ok(!dom.directoryGrid.innerHTML.includes("<script>"));key("Escape");
   // Old tool dispatch continues to render and calculate.
   app.renderTool("break-even");ok(dom.toolResults.innerHTML.includes("Break-even quantity"));if(window.FCH_ADVANCED){eq(dom.fchMethodMode.value,"basic");ok(main.innerHTML.includes("Calculation method"));}
   // New tool dispatch, live input updates, bad input, reset and save/reopen.
