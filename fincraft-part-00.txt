@@ -34,8 +34,31 @@ const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const V=(id,d=0)=>{const e=$("#"+id);if(!e)return d;const n=Number(e.value);return Number.isFinite(n)?n:d};
 // Extension tools use the existing workbench shell while retaining the original dispatcher for all other tools.
 const baseToolConfig=cfg,baseToolCalculate=calculate,baseRenderTool=renderTool;
+let methodDrafts=Object.create(null);
+function advancedModule(id){
+ return [window.FCH_ADVANCED,window.FCH_ADV_ACCOUNTING,window.FCH_ADV_PLANNING,window.FCH_ADV_ANALYSIS].find(mod=>mod&&typeof mod.has==="function"&&mod.has(id)&&typeof mod.config==="function"&&typeof mod.calculate==="function")||null;
+}
+function advancedError(message){
+ results([metric("Advanced calculation","—")],E(message),"CHECK INPUTS");
+}
+function calculateAdvanced(id){
+ if(!validateNumericalInputs())return;
+ const mod=advancedModule(id);
+ if(!mod){advancedError("Advanced calculation is unavailable. Switch to Simple to use the original calculator.");return}
+ try{
+  if(mod.calculate(id,{V,F,M,E,metric,results,$,download})!==true)advancedError("Advanced calculation is unavailable for this tool.");
+ }catch(error){
+  console.error("Advanced calculator failed:",id,error);
+  advancedError("Could not calculate the advanced method. Check inputs or switch to Simple.");
+ }
+}
 cfg=id=>{for(const mod of toolModules){const c=mod.config?.(id,{field,section});if(c)return c;}return baseToolConfig(id)};
-calculate=()=>{for(const mod of toolModules)if(mod.run?.(activeTool,{results,metric,F,M,$,download}))return;baseToolCalculate()};
+calculate=()=>{
+ if(!activeTool||!$("#toolForm")||!$("#toolResults"))return;
+ if($("#fchMethodMode")?.value==="advanced"){calculateAdvanced(activeTool);return}
+ for(const mod of toolModules)if(mod.run?.(activeTool,{results,metric,F,M,$,download}))return;
+ baseToolCalculate()
+};
 renderTool=id=>{const standalone=toolModules.find(mod=>typeof mod.open==="function"&&mod.tools?.some(t=>t[0]===id));if(standalone){const t=findTool(id);closeSide();activeTool=null;currentPage="tool";nav(null,t[2]);standalone.open(id);return}baseRenderTool(id)};
 for(const item of $$(".category-nav [data-category]")){
  const badge=item.querySelector("b");if(badge)badge.textContent=String(tools.filter(t=>t[2]===item.dataset.category).length).padStart(2,"0");
@@ -49,7 +72,7 @@ function closeSide(){document.body.classList.remove("sidebar-open");$("#sidebarT
 function nav(p,c){$$(".nav-item").forEach(x=>{const active=Boolean(c?x.dataset.category===c:p&&x.dataset.page===p);x.classList.toggle("active",active);if(active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$("#crumbCurrent").textContent=(c||p||"overview").toUpperCase()}
 function card(t){
  const ready=!!t[6],kind=String(t[2]).toLowerCase().replace(/[^a-z0-9]+/g,"-");
- return '<button type="button" class="tool-card tool-card-'+kind+(ready?'':' coming-soon')+'" '+(ready?'data-tool-id="'+t[0]+'"':'disabled')+' aria-label="'+(ready?'Open ':'Unavailable: ')+E(t[1])+'"><div class="tool-card-head"><span class="tool-glyph">'+t[3]+'</span><span class="tool-open-mark">↗</span></div><div class="tool-card-copy"><span class="tool-card-category">'+E(t[2]+(t[0]==="custom-formula"?" · SIGN-IN REQUIRED":window.FCH_ADVANCED?.has(t[0])?" · BASIC + ADVANCED":""))+'</span><h3>'+E(t[1])+'</h3><p>'+E(t[4])+'</p></div><div class="tool-card-foot"><span class="tool-status '+(ready?'ready':'')+'">'+(ready?'● READY':'◌ IN BUILD')+'</span><span class="tool-card-action">'+(ready?'OPEN TOOL':'COMING SOON')+'</span></div></button>';
+ return '<button type="button" class="tool-card tool-card-'+kind+(ready?'':' coming-soon')+'" '+(ready?'data-tool-id="'+t[0]+'"':'disabled')+' aria-label="'+(ready?'Open ':'Unavailable: ')+E(t[1])+'"><div class="tool-card-head"><span class="tool-glyph">'+t[3]+'</span><span class="tool-open-mark">↗</span></div><div class="tool-card-copy"><span class="tool-card-category">'+E(t[2]+(t[0]==="custom-formula"?" · SIGN-IN REQUIRED":advancedModule(t[0])?" · SIMPLE + ADVANCED":""))+'</span><h3>'+E(t[1])+'</h3><p>'+E(t[4])+'</p></div><div class="tool-card-foot"><span class="tool-status '+(ready?'ready':'')+'">'+(ready?'● READY':'◌ IN BUILD')+'</span><span class="tool-card-action">'+(ready?'OPEN TOOL':'COMING SOON')+'</span></div></button>';
 }
 function catCard(c){
  const n=tools.filter(t=>t[2]===c[0]).length;
