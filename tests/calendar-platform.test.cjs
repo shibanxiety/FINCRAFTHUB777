@@ -6,7 +6,7 @@ const path=require("node:path");
 
 async function runTests(source,primitives={}){
  const {TextEncoder:Encoder=TextEncoder,URL:URLImpl=URL}=primitives;
- const makeNode=()=>({innerHTML:"",dataset:{},listeners:{},addEventListener(n,fn){this.listeners[n]=fn},querySelector(s){return s===".fch-calendar-page"&&this.innerHTML.includes('class="fch-calendar-page"')?this:null},querySelectorAll(){return []},setAttribute(){},focus(){},classList:{toggle(){},add(){},remove(){}}});
+ const makeNode=()=>({autocomplete:"",innerHTML:"",dataset:{},listeners:{},addEventListener(n,fn){this.listeners[n]=fn},querySelector(s){return s===".fch-calendar-page"&&this.innerHTML.includes('class="fch-calendar-page"')?this:null},querySelectorAll(){return []},setAttribute(){},focus(){},classList:new class{constructor(){this.classes=new Set()}toggle(name,force){const on=force===undefined?!this.classes.has(name):force;on?this.classes.add(name):this.classes.delete(name);return on}add(name){this.classes.add(name)}remove(name){this.classes.delete(name)}contains(name){return this.classes.has(name)}}});
  const nodes=new Map();
  const document={querySelector(s){if(!nodes.has(s))nodes.set(s,makeNode());return nodes.get(s)},querySelectorAll(){return []},documentElement:{dataset:{theme:"light"}},activeElement:null,body:{appendChild(){}},createElement(){return {href:"",download:"",click(){downloads.push({name:this.download,href:this.href})},remove(){}}}};
  const queryLog=[],viewChanges=[],scheduled=[],downloads=[],exportedBlobs=[];
@@ -25,12 +25,23 @@ async function runTests(source,primitives={}){
  const consoleStub={warn(){},error(){}},notices=[];
  // Expose the actual private functions in a test-only copy before the browser bootstrap.
  const marker="\nbindAuth();\n";const idx=source.lastIndexOf(marker);if(idx<0)throw Error("Calendar bootstrap marker not found");
- const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
+ const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,showAuth,hideAuth,renderAuthMode,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
  const api=new Function("window","document","localStorage","toastNotice","console","TextEncoder","URL","setTimeout","Blob","return "+hook.trim()+"\n})();")(window,document,localStorage,x=>notices.push(x),consoleStub,Encoder,TestURL,fn=>{scheduled.push(fn)},TestBlob);
  return await exercise(api);
  async function exercise(api){
   const checks=[];
   function check(name,value){if(!value)throw Error("FAIL "+name);checks.push(name)}
+  const backdrop=document.querySelector("#fchAuthBackdrop"),password=document.querySelector("#fchPassword");
+  backdrop.classList.add("fch-hidden");
+  api.showAuth("login");
+  check("sign-in dialog opens from hidden state with current-password autocomplete",!backdrop.classList.contains("fch-hidden")&&password.autocomplete==="current-password"&&password.required);
+  api.renderAuthMode("signup");
+  check("signup switches password autocomplete and shows name input",password.autocomplete==="new-password"&&!document.querySelector("#fchNameField").classList.contains("fch-hidden"));
+  api.hideAuth();
+  check("closing account panel hides backdrop",backdrop.classList.contains("fch-hidden"));
+  api.showAuth("login");
+  check("reopening restores login password mode",password.autocomplete==="current-password"&&document.querySelector("#fchNameField").classList.contains("fch-hidden")&&!backdrop.classList.contains("fch-hidden"));
+  api.hideAuth();
   const current=new Date(2026,11,1),unverified={event_id:"review",event_date:"2026-12-12",title:"Potential deadline",event_kind:"deadline",verification_status:"source_found",publication_status:"source_found"};
   const verified={event_id:"holiday",event_date:"2026-12-12",title:"Verified holiday",event_kind:"holiday",verification_status:"verified",publication_status:"published",description:"Comma, semicolon; new\nline",source_url:"https://example.invalid/holiday"};
   const personal={id:"private-1",title:"Private note",start_date:"2026-12-11",end_date:"2026-12-12",all_day:true,description:"Notes"};
@@ -105,6 +116,7 @@ async function runTests(source,primitives={}){
   document.querySelector("#mainContent").innerHTML="";
   api.acceptSession(null);
   check("actual sign-out switches to guest scope without deleting owner caches",api.localRows().map(x=>x.id).join(",")==="guest"&&api.localRows("owner-A").length===1&&viewChanges.includes("overview"));
+  api.showAuth("login");check("legacy export button is visible while signed out with an archive",!document.querySelector("#fchLegacyExport").classList.contains("fch-hidden"));api.hideAuth();
   const beforeExportLog=queryLog.length;api.exportLegacyArchive();check("legacy recovery creates local-only JSON archive and no network requests",downloads.length===downloadsBefore+1&&downloads.at(-1).name.endsWith(".json")&&exportedBlobs.at(-1).parts[0]===legacy&&queryLog.length===beforeExportLog&&api.legacyRaw()===legacy);
   api.acceptSession({user:{id:"owner-A"}});
   check("actual re-sign-in restores own scoped saved rows",api.localRows().map(x=>x.id).join(",")==="owner-a"&&api.legacyRaw()===legacy);
