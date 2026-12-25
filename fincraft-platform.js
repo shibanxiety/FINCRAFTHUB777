@@ -77,7 +77,7 @@ async function syncSaved(uid=currentUser?.id){
 async function savePreferences(){
  if(!currentUser)return;
  const theme=document.documentElement.dataset.theme==="light"?"light":"dark";
- const {error}=await sb.from("fch_workspace_preferences").upsert({user_id:currentUser.id,theme:theme,home_module:"overview",preferred_currency:"INR",updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ const {error}=await sb.from("fch_workspace_preferences").upsert({user_id:currentUser.id,theme:theme,home_module:"overview",updated_at:new Date().toISOString()},{onConflict:"user_id"});
  if(error)console.warn("Workspace preference could not sync",error.message)
 }
 async function loadPreferences(uid=currentUser?.id){
@@ -335,7 +335,7 @@ function renderCalendar({focusDate=false}={}){
  main.querySelectorAll("[data-fch-delete-event]").forEach(b=>b.addEventListener("click",()=>deletePersonalEvent(b.dataset.fchDeleteEvent)));
 }
 async function openCalendar(){
- if(!$("#mainContent"))return;
+ if(!$("#mainContent"))return;window.FCH_APP?.leaveCalculator?.();
  calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
  if(!calendarVisible())renderCalendar();
  await loadCalendarData();

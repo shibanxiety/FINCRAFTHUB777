@@ -29,7 +29,21 @@ const toolModules=[window.FCH_EXPANSION,window.FCH_DEMAND,window.FCH_FORMULA].fi
 for(const mod of toolModules)for(const t of mod.tools??[])if(!tools.some(x=>x[0]===t[0]))tools.push(t);
 const cats=[["Accounting","Statements, ratios, tax and financial reporting.","▤"],["Costing","Cost sheets, contribution and standard costing.","⌗"],["FP&A","Budgets, forecasts, variance and management reporting.","↗"],["Valuation","DCF, cost of capital and investment appraisal.","◈"],["Data Studio","Charts, tables and financial data analysis.","▥"]];
 const F=(n,d=2)=>Number.isFinite(n)?new Intl.NumberFormat("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n):"—";
-const M=n=>Number.isFinite(n)?"₹"+F(n):"—";
+const currencyAPI=window.FCH_CURRENCY;
+const currencyState=currencyAPI?.controller(localStorage);
+const currencyCode=()=>currencyState?.current()||"INR";
+const currencyFor=id=>currencyAPI?.effective(id,currencyCode())||"INR";
+const moneyChart=()=>activeTool==="chart-maker"&&($("#chartUnit")?.value==="money"||$("#xchartunit")?.value==="money");
+const M=n=>currencyAPI?currencyAPI.format(n,currencyCode()):Number.isFinite(n)?"₹"+F(n):"—";
+function currencyForm(c,id){return currencyAPI?.form(c,currencyFor(id))??c}
+function currencyLabel(id=activeTool){return id==="gst"?"INR · INDIA GST":id==="chart-maker"&&!moneyChart()?"USER-DEFINED NUMERIC VALUES":currencyCode()+" · DENOMINATION ONLY"}
+function updateCurrencyUI(){const el=$("#fchCurrency");if(el){el.value=currencyCode();el.disabled=currencyAPI?.fixed(activeTool)||false;el.title=el.disabled?"India GST uses INR":"Currency denomination only — no conversion"}const badge=$("#toolCurrencyBadge");if(badge)badge.textContent=currencyLabel();}
+function refreshCurrency(){if(!activeTool||!$("#toolForm")||currentPage!=="tool"){updateCurrencyUI();return true}
+ const snapshot=captureInputData(),mode=$("#fchMethodMode")?.value||"basic";
+ if(setMethodMode(activeTool,mode,{remember:false,force:true})&&applyInputValues(snapshot)){calculate();updateCurrencyUI();return true}return false
+}
+function initCurrency(){if(!currencyState)return;const select=$("#fchCurrency");if(!select)return;select.addEventListener("change",()=>{const previousDefault=currencyState.preferred(),previousCurrency=currencyCode();if(currencyState.choose(select.value)){if(refreshCurrency())toast("Currency changed; input amounts were not converted.");else{currencyState.choose(previousDefault);currencyState.enter(activeTool,previousCurrency);refreshCurrency();toast("Could not change denomination; previous selection retained.")}}else updateCurrencyUI()});updateCurrencyUI();}
+
 const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const V=(id,d=0)=>{const e=$("#"+id);if(!e)return d;const n=Number(e.value);return Number.isFinite(n)?n:d};
 // Extension tools use the existing workbench shell while retaining the original dispatcher for all other tools.
@@ -46,20 +60,20 @@ function calculateAdvanced(id){
  const mod=advancedModule(id);
  if(!mod){advancedError("Advanced calculation is unavailable. Switch to Simple to use the original calculator.");return}
  try{
-  if(mod.calculate(id,{V,F,M,E,metric,results,$,download})!==true)advancedError("Advanced calculation is unavailable for this tool.");
+  if(mod.calculate(id,{V,F,M,E,metric,results,$,download,currencyCode})!==true)advancedError("Advanced calculation is unavailable for this tool.");
  }catch(error){
   console.error("Advanced calculator failed:",id,error);
   advancedError("Could not calculate the advanced method. Check inputs or switch to Simple.");
  }
 }
-cfg=id=>{for(const mod of toolModules){const c=mod.config?.(id,{field,section});if(c)return c;}return baseToolConfig(id)};
+cfg=id=>{for(const mod of toolModules){const c=mod.config?.(id,{field,section});if(c)return currencyForm(c,id);}return currencyForm(baseToolConfig(id),id)};
 calculate=()=>{
  if(!activeTool||!$("#toolForm")||!$("#toolResults"))return;
  if($("#fchMethodMode")?.value==="advanced"){calculateAdvanced(activeTool);return}
- for(const mod of toolModules)if(mod.run?.(activeTool,{results,metric,F,M,$,download}))return;
+ for(const mod of toolModules)if(mod.run?.(activeTool,{results,metric,F,M,$,download,currencyCode}))return;
  baseToolCalculate()
 };
-renderTool=id=>{const standalone=toolModules.find(mod=>typeof mod.open==="function"&&mod.tools?.some(t=>t[0]===id));if(standalone){const t=findTool(id);closeSide();activeTool=null;currentPage="tool";nav(null,t[2]);standalone.open(id);return}baseRenderTool(id)};
+renderTool=(id,override)=>{currencyState?.enter(id,override);const standalone=toolModules.find(mod=>typeof mod.open==="function"&&mod.tools?.some(t=>t[0]===id));if(standalone){const t=findTool(id);closeSide();activeTool=null;currentPage="tool";nav(null,t[2]);standalone.open(id);updateCurrencyUI();return}baseRenderTool(id);updateCurrencyUI()};
 for(const item of $$(".category-nav [data-category]")){
  const badge=item.querySelector("b");if(badge)badge.textContent=String(tools.filter(t=>t[2]===item.dataset.category).length).padStart(2,"0");
 }
@@ -78,9 +92,9 @@ function catCard(c){
  const n=tools.filter(t=>t[2]===c[0]).length;
  return '<button type="button" class="workbench-card" data-category="'+E(c[0])+'"><span class="workbench-icon">'+c[2]+'</span><span class="workbench-copy"><strong>'+E(c[0])+'</strong><small>'+E(c[1])+'</small></span><span class="workbench-count">'+String(n).padStart(2,"0")+' <i>TOOLS</i></span><span class="workbench-arrow">↗</span></button>';
 }
-function recent(){const box=$("#recentWork");if(!box)return;const a=getSaved().slice(0,3);box.className=a.length?"saved-list":"recent-empty";box.innerHTML=a.length?a.map(x=>'<div class="saved-row"><div><strong>'+E(x.title)+'</strong><small>'+E(x.category)+' · '+E(x.date)+' · '+E(x.summary)+'</small></div><button data-open-saved="'+E(x.id)+'">OPEN ↗</button></div>').join(""):'<span class="empty-mark">＋</span><div><strong>No saved calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div>'}
+function recent(){const box=$("#recentWork");if(!box)return;const a=getSaved().slice(0,3);box.className=a.length?"saved-list":"recent-empty";box.innerHTML=a.length?a.map(x=>'<div class="saved-row"><div><strong>'+E(x.title)+'</strong><small>'+E(x.category)+' · '+E(x.date)+' · '+E(currencyAPI?.savedLabel(x)||"INR")+' · '+E(x.summary)+'</small></div><button data-open-saved="'+E(x.id)+'">OPEN ↗</button></div>').join(""):'<span class="empty-mark">＋</span><div><strong>No saved calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div>'}
 function overview(){
- currentPage="overview";activeTool=null;
+ currentPage="overview";activeTool=null;currencyState?.enter(null);updateCurrencyUI();
  const favourites=["break-even","dcf","ratios","budget-actual","cost-sheet","chart-maker","npv-irr","depreciation"].map(findTool).filter(Boolean);
  main.innerHTML='<div class="dashboard-layout"><section class="dashboard-main">'+
   '<header class="dashboard-heading"><div><h1>Finance, with room<br><em>to think.</em></h1><p>An uncluttered workspace for accounting, costing, financial planning and valuation. Pick a tool, work through the numbers and keep moving.</p><div class="dashboard-heading-actions"><button type="button" class="button button-primary" data-page="tools">EXPLORE ALL TOOLS <span>↗</span></button><button type="button" class="button button-soft" data-tool-id="cost-sheet">OPEN COST SHEET <span>→</span></button></div></div></header>'+
@@ -92,7 +106,7 @@ function overview(){
  nav("overview");recent();
 }
 function directory(cat="All",query=""){
- currentPage="tools";activeTool=null;categoryNow=cat;
+ currentPage="tools";activeTool=null;currencyState?.enter(null);updateCurrencyUI();categoryNow=cat;
  const q=String(query||"").toLowerCase();
  const list=tools.filter(t=>(cat==="All"||t[2]===cat)&&(!q||[t[1],t[2],t[4],t[5]].join(" ").toLowerCase().includes(q)));
  const ready=list.filter(t=>t[6]).length;

@@ -16,7 +16,7 @@ function unitSuite(a,api) {
   const b3=bank({...br,brStatement:-500,brTransit:100,brOutstanding:200,brBook:-600,brCredit:0,brDebit:0});eq(b3.reconciled,true);check(b3.bankAdj,-600);
   const b4=bank({...br,brStatement:0.1,brTransit:0.2,brOutstanding:0,brBook:0.3,brCredit:0,brDebit:0});eq(b4.reconciled,true);eq(b4.difference,0);
   fail(()=>bank({...br,brTransit:-1}),/cannot be negative/);
-  fail(()=>bank({...br,brBook:1.001}),/rupees and paise/);
+  fail(()=>bank({...br,brBook:1.001}),/two decimal places/);
   const dp={dpSales:1000000,dpProfit:120000,dpAssetsOpen:800000,dpAssetsClose:1200000,dpEquityOpen:400000,dpEquityClose:600000};
   const d=api.calculations["dupont-roe"](dp);
   check(d.assets,1000000);check(d.equity,500000);check(d.margin,12);check(d.turnover,1);check(d.leverage,2);check(d.roa,12);check(d.roe,24);
@@ -65,26 +65,29 @@ function integrationSuite(a,source,execute) {
       focus(){this.focused=true;handlers.focus?.({target:this})},
       innerHTML:"",querySelector:()=>null};
   }
-  for(const id of ["mainContent","toast","crumbCurrent","globalSearch","themeToggle","sidebarToggle","mobileScrim"])dom[id]=element(id);
+  for(const id of ["mainContent","toast","crumbCurrent","globalSearch","themeToggle","sidebarToggle","mobileScrim","fchCurrency"])dom[id]=element(id);
   const dimensions={Accounting:6,Costing:4,"FP&A":5,Valuation:4,"Data Studio":1};
   const navs=Object.entries(dimensions).map(([category,count])=>{
     const x=element(category);x.dataset.category=category;x.badge={textContent:String(count).padStart(2,"0")};x.querySelector=s=>s==="b"?x.badge:null;return x
   });
   for(const page of ["overview","tools","saved","calendar"]){const x=element(page);x.dataset.page=page;navs.push(x)}
   const main=dom.mainContent;let mainHTML="";
-  Object.defineProperty(main,"innerHTML",{get:()=>mainHTML,set:html=>{
-    mainHTML=html;
-    for(const id of dynamicIds)delete dom[id];
-    dynamicIds.clear();
+  let modeIds=new Set(),modeButtons=[];
+  function parseMarkup(html,modeOnly=false){
     for(const m of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)){
       const id=m[1], tag=m[0], val=tag.match(/\bvalue="([^"]*)"/)?.[1]??"";
       dom[id]=element(id,val);dynamicIds.add(id);
       const ctl=tag.match(/^<(input|select|textarea)\b/i);
-      if(ctl){dom[id].tagName=ctl[1].toUpperCase();dom[id].type=tag.match(/\btype="([^"]+)"/)?.[1]||"text";}
+      if(ctl){dom[id].tagName=ctl[1].toUpperCase();dom[id].type=tag.match(/\btype="([^"]+)"/)?.[1]||"text";if(id!=="fchMethodMode")modeIds.add(id);}
       if(ctl?.[1]==="select"){const content=html.slice(m.index+tag.length,html.indexOf("</select>",m.index));dom[id].options=Array.from(content.matchAll(/<option value="([^"]+)"/g),m=>({value:m[1]}));dom[id].value=dom[id].options[0]?.value||"";}
       if(ctl?.[1]==="textarea"){dom[id].value=html.slice(m.index+tag.length,html.indexOf("</textarea>",m.index));}
       if(id==="toolResults"){Object.defineProperty(dom[id],"innerText",{get(){return this.innerHTML.replace(/<[^>]*>/g," ")}});}
+      if(id==="fchMethodFields"){let panelHTML="";Object.defineProperty(dom[id],"innerHTML",{get:()=>panelHTML,set:markup=>{for(const x of modeIds){delete dom[x];dynamicIds.delete(x)}modeIds.clear();panelHTML=markup;parseMarkup(markup,true)}})}
     }
+    if(!modeOnly)modeButtons=Array.from(html.matchAll(/<button[^>]+data-method-mode="([^"]+)"/g),m=>{const b=element("mode-"+m[1]);b.dataset.methodMode=m[1];return b});
+  }
+  Object.defineProperty(main,"innerHTML",{get:()=>mainHTML,set:html=>{
+    mainHTML=html;for(const id of dynamicIds)delete dom[id];dynamicIds.clear();modeIds.clear();modeButtons=[];parseMarkup(html);
   }});
   const document={
     querySelector:s=>{
@@ -92,7 +95,7 @@ function integrationSuite(a,source,execute) {
       if(s==="#toolResults .result-note"){const match=dom.toolResults?.innerHTML.match(/class="result-note"[^>]*>(.*)/s);return match?{textContent:match[1].replace(/<[^>]*>/g," ")}:null}
       return dom[s.replace(/^#/,"")]??null;
     },
-    querySelectorAll:s=>s===".category-nav [data-category]"?navs.filter(x=>x.dataset.category):s===".nav-item"?navs:s==="#toolForm input,#toolForm select,#toolForm textarea"?Object.values(dom).filter(x=>dynamicIds.has(x.id)&&["INPUT","SELECT","TEXTAREA"].includes(x.tagName)):s==="#toolForm input[type='number']"?Object.values(dom).filter(x=>dynamicIds.has(x.id)&&x.type==="number"):[],
+    querySelectorAll:s=>s===".category-nav [data-category]"?navs.filter(x=>x.dataset.category):s===".nav-item"?navs:s==="#toolForm [data-method-mode]"?modeButtons:s==="#toolForm input,#toolForm select,#toolForm textarea"?Object.values(dom).filter(x=>dynamicIds.has(x.id)&&["INPUT","SELECT","TEXTAREA"].includes(x.tagName)):s==="#toolForm input[type='number']"?Object.values(dom).filter(x=>dynamicIds.has(x.id)&&x.type==="number"):[],
     addEventListener:(event,fn)=>docEvents[event]=fn,body:element("body"),documentElement:{dataset:{}}
   };
   const window={addEventListener:(event,fn)=>events[event]=fn};
@@ -109,7 +112,7 @@ function integrationSuite(a,source,execute) {
   eq(navs.find(x=>x.dataset.category==="Valuation").badge.textContent,"05");
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),"page");
   app.openPage("tools"); ok(main.innerHTML.includes(total+" TOTAL MODULES")); ok(main.innerHTML.includes(total+" RESULTS"));
-  if(window.FCH_ADVANCED){ok(main.innerHTML.includes("BASIC + ADVANCED"));}
+  if(window.FCH_ADVANCED){ok(main.innerHTML.includes("SIMPLE + ADVANCED"));}
   if(window.FCH_FORMULA){ok(main.innerHTML.includes('data-tool-id="custom-formula"'));ok(main.innerHTML.includes("SIGN-IN REQUIRED"));}
   for(const id of ["bank-reconciliation","dupont-roe","cagr","eoq","cash-flow-indirect"]){ok(main.innerHTML.includes('data-tool-id="'+id+'"'),"Missing card "+id)}
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),null);
@@ -155,6 +158,19 @@ function integrationSuite(a,source,execute) {
   if(window.FCH_DEMAND){
     for(const [id,expected] of [["invoice-aging","13,000.00"],["csv-exception-review","Duplicate references"],["prepaid-rollforward","1,000.00"],["cash-forecast-13","500.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing demand tool result "+id);}
     app.renderTool("invoice-aging");dom.daRows.value="A,X,2026-12-30,42.00";app.calculate();ok(dom.toolResults.innerHTML.includes("42.00"));dom.daRows.value="A,X,2026-02-30,42.00";app.calculate();ok(dom.toolResults.innerHTML.includes("CHECK INPUTS"));
+  }
+  if(window.FCH_CURRENCY){
+    app.renderTool("break-even");dom.fixed.value="123456";app.calculate();
+    dom.fchCurrency.value="USD";dom.fchCurrency.handlers.change();eq(dom.fixed.value,"123456");eq(dom.fchCurrency.value,"USD");ok(dom.toolResults.innerHTML.includes("$308,640.00"));eq(store.get("fch-currency-denomination-v1"),"USD");
+    if(window.FCH_ADVANCED){modeButtons.find(b=>b.dataset.methodMode==="advanced").handlers.click();dom.advFixed.value="222222";app.calculate();dom.fchCurrency.value="GBP";dom.fchCurrency.handlers.change();eq(dom.advFixed.value,"222222");eq(dom.fchMethodMode.value,"advanced");ok(dom.toolResults.innerHTML.includes("£"));modeButtons.find(b=>b.dataset.methodMode==="basic").handlers.click();eq(dom.fixed.value,"123456");}
+    app.renderTool("gst");eq(dom.fchCurrency.value,"INR");eq(dom.fchCurrency.disabled,true);ok(dom.toolResults.innerHTML.includes("₹"));
+    app.renderTool("ratios");eq(dom.fchCurrency.disabled,false);ok(!dom.toolResults.innerHTML.includes("£"));ok(!dom.toolResults.innerHTML.includes("$"));
+    app.renderTool("chart-maker");dom.chartTitle.value="₹ custom label";dom.chartData.value="INR,5\n£,7";app.calculate();ok(dom.toolResults.innerHTML.includes("₹ custom label"));ok(dom.toolResults.innerHTML.includes("12.00"));dom.chartUnit.value="money";app.calculate();ok(dom.toolResults.innerHTML.includes("£12.00"));ok(dom.toolResults.innerHTML.includes("₹ custom label"));
+    dom.fchCurrency.value="EUR";dom.fchCurrency.handlers.change();eq(dom.chartTitle.value,"₹ custom label");eq(dom.chartData.value,"INR,5\n£,7");ok(dom.toolResults.innerHTML.includes("€12.00"));
+    dom.saveResult.handlers.click();const currencySave=JSON.parse(store.get("fch-saved-v2:guest"))[0];eq(currencySave.outputData.currency,"EUR");
+    dom.fchCurrency.value="CAD";dom.fchCurrency.handlers.change();app.openPage("saved");clickData("[data-open-saved]",{openSaved:currencySave.id});eq(dom.fchCurrency.value,"EUR");eq(dom.chartTitle.value,"₹ custom label");ok(dom.toolResults.innerHTML.includes("€12.00"));eq(store.get("fch-currency-denomination-v1"),"CAD");
+    // Legacy records reopen as INR; new tools return to the chosen preferred denomination.
+    store.set("fch-saved-v2:guest",JSON.stringify(saved));app.openPage("saved");clickData("[data-open-saved]",{openSaved:saved[0].id});eq(dom.fchCurrency.value,"INR");ok(dom.toolResults.innerHTML.includes("₹1.25"));app.renderTool("break-even");eq(dom.fchCurrency.value,"CAD");dom.fchCurrency.value="INR";dom.fchCurrency.handlers.change();
   }
   // Verify isolation across guest, legacy and two independently scoped accounts.
   eq(store.get("fch-saved-v1"),legacy);

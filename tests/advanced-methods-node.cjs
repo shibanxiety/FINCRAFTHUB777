@@ -5,7 +5,7 @@ function run(source,extension,assert){
  function node(id){return {id,value:"",type:"",tagName:"DIV",disabled:false,textContent:"",classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(){},removeAttribute(){},addEventListener(type,fn){listeners.set(id+":"+type,fn)}}}
  const globalIds=["mainContent","crumbCurrent","globalSearch","themeToggle","sidebarToggle","toast"];
  for(const id of globalIds)fields.set(id,node(id));
- let modeIds=[];
+ let modeIds=[],modeButtons=[];
  function parse(html,isMain){
   const ids=[];
   for(const tag of html.matchAll(/<(input|select|textarea|div|button)\b[^>]*\bid="([^"]+)"[^>]*>/g)){
@@ -14,18 +14,18 @@ function run(source,extension,assert){
    if(type==="textarea")el.value=html.slice(tag.index+raw.length).split("</textarea>",1)[0];
    if(id==="fchMethodFields"){Object.defineProperty(el,"innerHTML",{set(markup){for(const key of modeIds)fields.delete(key);modeIds=parse(markup,false);el.html=markup},get(){return el.html}})}
   }
-  if(isMain)modeIds=ids.filter(id=>{const el=fields.get(id);return ["INPUT","SELECT","TEXTAREA"].includes(el.tagName)&&id!=="fchMethodMode"});
+  if(isMain){modeIds=ids.filter(id=>{const el=fields.get(id);return ["INPUT","SELECT","TEXTAREA"].includes(el.tagName)&&id!=="fchMethodMode"});modeButtons=Array.from(html.matchAll(/<button[^>]+data-method-mode="([^"]+)"/g),m=>{const b=node("mode-"+m[1]);b.dataset={methodMode:m[1]};return b});}
   return ids;
  }
  const main=fields.get("mainContent");Object.defineProperty(main,"innerHTML",{set(html){this.html=html;for(const id of fields.keys())if(!globalIds.includes(id))fields.delete(id);parse(html,true)},get(){return this.html}});
- const document={querySelector(s){return fields.get(s.slice(1))||null},querySelectorAll(s){const xs=[...fields.values()];if(s==="#toolForm input[type='number']")return xs.filter(x=>x.type==="number");if(s==="#toolForm input,#toolForm select,#toolForm textarea")return xs.filter(x=>["INPUT","SELECT","TEXTAREA"].includes(x.tagName));return []},body:node("body"),documentElement:{dataset:{}},addEventListener(){}};
+ const document={querySelector(s){return fields.get(s.slice(1))||null},querySelectorAll(s){const xs=[...fields.values()];if(s==="#toolForm [data-method-mode]")return modeButtons;if(s==="#toolForm input[type='number']")return xs.filter(x=>x.type==="number");if(s==="#toolForm input,#toolForm select,#toolForm textarea")return xs.filter(x=>["INPUT","SELECT","TEXTAREA"].includes(x.tagName));return []},body:node("body"),documentElement:{dataset:{}},addEventListener(){}};
  const window={addEventListener(){}},storage={getItem(){return null},setItem(){}};
  Function("window",extension)(window);
  // Expose private snapshot methods in test only; production mode still runs unchanged.
  source=source.replace(/\}\)\(\);\s*$/, "window.__test={captureInputData,restoreSavedInputs};})();");
  Function("document","window","localStorage","setTimeout","clearTimeout",source)(document,window,storage,()=>0,()=>{});
  assert(window.FCH_APP_READY);
- const change=mode=>{const e=fields.get("fchMethodMode");assert(e);e.value=mode;listeners.get("toolForm:change")({target:e})};
+ const change=mode=>{const e=fields.get("fchMethodMode");assert(e);const b=modeButtons.find(x=>x.dataset.methodMode===mode);assert(b);listeners.get(b.id+":click")();assert.equal(e.value,mode)};
  function tool(id,values={}){window.FCH_APP.renderTool(id);assert(fields.get("fchMethodMode").value==="basic");change("advanced");for(const [k,v] of Object.entries(values)){assert(fields.has(k),k);fields.get(k).value=String(v)}window.FCH_APP.calculate();return fields.get("toolResults").innerHTML;}
  function numeric(html,name,want){const row=[...html.matchAll(/<div class="result-metric"><small>(.*?)<\/small><strong>(.*?)<\/strong>/g)].find(x=>x[1]===name);assert(row,"Missing "+name);const v=Number(row[2].replace(/[₹,%\s]/g,"").replace(/(?:years|months|x)$/,""));assert(Math.abs(v-want)<.011,name+": "+v+" != "+want);}
  const cases=[
