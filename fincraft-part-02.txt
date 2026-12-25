@@ -6,24 +6,46 @@
  }
 }
 function methodForm(id,c){
- if(!window.FCH_ADVANCED?.has(id))return c.f;
- return '<div class="tool-form-grid"><div class="field full"><label for="fchMethodMode">Calculation method</label><select id="fchMethodMode"><option value="basic">Basic</option><option value="advanced">Advanced</option></select><span class="field-hint">Advanced uses different inputs and assumptions. Switching methods restores that method’s defaults.</span></div></div><div id="fchMethodFields">'+c.f+'</div>';
+ const hasAdvanced=!!advancedModule(id);
+ return '<div class="fch-method-bar"><div class="fch-method-bar-heading"><strong>Calculation method</strong><span>Simple and Advanced are free to use.</span></div><div class="fch-method-actions" role="group" aria-label="Calculation method"><button type="button" data-method-mode="basic" aria-pressed="true" class="fch-method-button active"><span>Simple</span><small>Quick inputs</small></button><button type="button" data-method-mode="advanced" aria-pressed="false" class="fch-method-button" '+(!hasAdvanced?'disabled title="Advanced method not available yet"':'')+'><span>Advanced</span><small>More detail</small></button><button type="button" id="fchFormulaForTool" class="fch-method-button fch-method-formula"><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/><path d="M12 14v3"/></svg> Make Your Formula</span><small>Sign-in required</small></button></div><p class="fch-method-hint">Each method has its own assumptions. Switch freely; your current inputs stay with that method while this calculator is open.</p><select id="fchMethodMode" hidden aria-hidden="true" tabindex="-1"><option value="basic">Simple</option><option value="advanced">Advanced</option></select></div><div id="fchMethodFields">'+c.f+'</div>';
 }
-function setMethodMode(id,mode){
+function syncMethodButtons(){
+ const mode=$("#fchMethodMode")?.value;
+ $$("#toolForm [data-method-mode]").forEach(btn=>{const selected=btn.dataset.methodMode===mode;btn.classList.toggle("active",selected);btn.setAttribute("aria-pressed",String(selected))});
+}
+function setMethodMode(id,mode,{remember=true,force=false}={}){
  const select=$("#fchMethodMode"),panel=$("#fchMethodFields");
  if(!select||!panel||!["basic","advanced"].includes(mode))return false;
- const c=mode==="advanced"?window.FCH_ADVANCED?.config(id,{field,section}):cfg(id);
- if(!c)return false;
- select.value=mode;panel.innerHTML=c.f;const note=$(".formula-card p");if(note)note.innerHTML=c.m;return true;
+ const previousMode=select.value;
+ if(previousMode===mode&&!force){syncMethodButtons();return true}
+ let c;
+ try{c=mode==="advanced"?advancedModule(id)?.config(id,{field,section}):cfg(id)}catch(error){console.error("Could not load calculator mode",id,mode,error);return false}
+ if(!c||typeof c.f!=="string"||typeof c.m!=="string")return false;
+ if(remember&&previousMode!==mode)methodDrafts[previousMode]=captureInputData();
+ panel.innerHTML=c.f;select.value=mode;const note=$(".formula-card p");if(note)note.innerHTML=c.m;
+ if(remember&&methodDrafts[mode])applyInputValues(methodDrafts[mode]);
+ syncMethodButtons();return true;
+}
+function switchMethod(id,mode){
+ const selected=$("#fchMethodMode")?.value;
+ if(!setMethodMode(id,mode)){syncMethodButtons();toast("This calculation method could not load.");return}
+ if(selected!==mode)calculate();
+}
+function openToolFormula(t){
+ const mod=window.FCH_FORMULA;
+ if(typeof mod?.openFromTool!=="function"){toast("Formula workspace is not available yet.");return}
+ closeSide();activeTool=null;currentPage="tool";methodDrafts=Object.create(null);nav(null,"Data Studio");mod.openFromTool(t[0],t[1]);
 }
 function shell(t,c){
- activeTool=t[0];currentPage="tool";
+ activeTool=t[0];currentPage="tool";methodDrafts=Object.create(null);
  main.innerHTML='<div class="tool-detail-head"><button type="button" class="back-button" data-back>← BACK TO DIRECTORY</button><span class="eyebrow">'+E(t[2].toUpperCase())+' / MODULE '+String(tools.indexOf(t)+1).padStart(2,"0")+'</span></div><div class="tool-workspace"><section class="tool-main-card liquid-panel"><div class="tool-title-row"><div><div class="eyebrow"><span class="eyebrow-square"></span> FINCRAFT TOOL / LIVE CALCULATOR</div><h1>'+E(t[1])+'<span class="heading-dot">.</span></h1><p>'+E(t[4])+'</p><div class="tool-title-meta"><span>'+E(t[2].toUpperCase())+'</span><span>IN-BROWSER CALCULATION</span><span>₹ / INR DEFAULT</span></div></div><span class="tool-status ready">● READY</span></div><div id="toolForm">'+methodForm(t[0],c)+'</div><div class="tool-actions"><button type="button" class="button button-primary button-small" id="runCalculation">RUN CALCULATION <span>↗</span></button><button type="button" class="button button-soft button-small" id="saveResult">SAVE RESULT <span>＋</span></button><button type="button" class="button button-quiet button-small" id="resetTool">RESET INPUTS ↺</button><span class="tool-live-note"><i></i> LIVE PREVIEW ENABLED</span></div><div id="toolResults" class="results-panel" role="region" aria-label="Calculation results" aria-live="polite"><div class="results-head"><strong>OUTPUT / WORKING</strong><span>AWAITING INPUT</span></div><p class="result-note">Enter assumptions and run the calculation. Results also refresh as you edit inputs.</p></div><div class="formula-card"><strong>FORMULA / METHOD</strong><p>'+c.m+'</p></div></section><aside class="tool-side-column"><div class="tool-side-card"><span class="panel-kicker">HOW TO USE</span><h3>Start with your assumptions.</h3><p>Enter the source figures in consistent units. Use the live preview or run calculation to refresh the result.</p></div><div class="tool-side-card"><span class="panel-kicker">NEXT STEP</span><h3>Keep the analysis moving.</h3><div class="tool-side-list"><button type="button" data-tool-id="chart-maker">Visualise your output <span>↗</span></button><button type="button" data-tool-id="budget-actual">Compare budget vs actual <span>↗</span></button><button type="button" data-page="tools">Browse every tool <span>↗</span></button></div></div><div class="tool-side-card"><span class="panel-kicker">IMPORTANT</span><h3>Check the assumptions.</h3><p>Outputs are analytical estimates, not audit assurance, tax opinions or investment recommendations. Verify inputs before using outputs professionally.</p></div></aside></div>';
  nav(null,t[2]);
  $("#toolForm").addEventListener("input",e=>{if(e?.target?.id!=="fchMethodMode")calculate()});
- $("#toolForm").addEventListener("change",e=>{if(e?.target?.id==="fchMethodMode")setMethodMode(t[0],e.target.value);calculate()});
+ $("#toolForm").addEventListener("change",e=>{if(e?.target?.id==="fchMethodMode"){const mode=e.target.value;const old=$('#toolForm [data-method-mode][aria-pressed="true"]')?.dataset.methodMode||"basic";e.target.value=old;switchMethod(t[0],mode);return}calculate()});
+ $("#toolForm [data-method-mode]").forEach(btn=>btn.addEventListener("click",()=>switchMethod(t[0],btn.dataset.methodMode)));
+ $("#fchFormulaForTool").addEventListener("click",()=>openToolFormula(t));
  $("#runCalculation").addEventListener("click",()=>{calculate();toast("Calculation updated.")});
- $("#resetTool").addEventListener("click",()=>{renderTool(t[0]);toast("Sample inputs restored.")});
+ $("#resetTool").addEventListener("click",()=>{const mode=$("#fchMethodMode")?.value||"basic";delete methodDrafts[mode];if(setMethodMode(t[0],mode,{remember:false,force:true})){calculate();toast("Sample inputs restored.")}else toast("Could not reset this method.")});
  $("#saveResult").addEventListener("click",saveResult);
  calculate();
 }function metric(l,v,s=""){return '<div class="result-metric"><small>'+E(l)+'</small><strong>'+E(v)+'</strong>'+(s?'<em>'+E(s)+'</em>':'')+'</div>'}
