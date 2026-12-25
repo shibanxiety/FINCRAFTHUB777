@@ -43,3 +43,9 @@
 .fch-formula-page .formula-saved-item:hover{border-color:var(--accent)}
 @media(max-width:800px){.fch-formula-page .formula-grid{grid-template-columns:minmax(0,1fr)}.fch-formula-page .formula-card{padding:18px}.fch-formula-page .formula-title{margin-bottom:1.2rem}}
 @media(max-width:420px){.fch-formula-page .formula-variables{grid-template-columns:minmax(0,1fr)}.fch-formula-page .formula-card{padding:15px}.fch-formula-page .button{max-width:100%;white-space:normal}}
+
+.fch-formula-page .formula-context{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 1rem}
+.fch-formula-page .formula-return{font:inherit;font-size:.83rem;font-weight:650;color:var(--ink);background:var(--surface-raised,var(--surface));border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;white-space:normal}
+.fch-formula-page .formula-return:hover{border-color:var(--accent)}
+.fch-formula-page .formula-context-label{color:var(--muted);font-size:.8rem;font-weight:650;overflow-wrap:anywhere;min-width:0}
+.fch-formula-page .formula-title .formula-context-help{font-size:.81rem;color:var(--muted);margin-top:.3rem}
