@@ -60,7 +60,7 @@ async function syncSaved(uid=currentUser?.id){
  }
  rows=localRows(uid);
  const cloudSnapshot=new Set(rows.filter(x=>x.cloudId).map(x=>x.cloudId));
- const {data,error}=await sb.from("fch_saved_calculations").select("id,tool_id,title,category,summary,input_data,output_data,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("fch_saved_calculations").select("id,tool_id,title,category,summary,input_data,output_data,created_at").eq("user_id",uid).neq("tool_id","custom-formula").order("created_at",{ascending:false}).limit(100);
  if(currentUser?.id!==uid)return;
  if(error){console.warn("Cloud saved work could not load",error.message);return}
  rows=localRows(uid);
@@ -403,6 +403,8 @@ function acceptSession(session,{initial=false}={}){
  const next=session?.user||null,oldId=currentUser?.id||null,newId=next?.id||null;
  currentUser=next;updateAccountButton();
  if(initial||oldId!==newId){
+  // Formula data must be cleared synchronously before displaying another identity.
+  window.FCH_FORMULA?.authChanged?.();
   // Invalidate old calendar requests and clear private cache before the next identity can render.
   calendarRequest++;personalEvents=[];publicEvents=[];calendarBusy=false;calendarMutation=false;eventDraft=null;pendingSave=null;pendingDelete=null;
   updateLegacyRecovery();
