@@ -105,25 +105,68 @@
     ["Future value","principal * (1 + rate / 100)^years","₹"],
     ["Break-even units","fixed_cost / (price - variable_cost)","units"]
   ];
+  // Optional, standalone starting points. These are illustrative one-line formulas,
+  // not copies of the source calculator or its private/current input values.
+  const starters=new Map([
+    ["break-even",["Break-even units","fixed_cost / (price - variable_cost)","units"]],
+    ["dcf",["Single cash flow present value","cash_flow / (1 + discount_rate / 100)^period","₹"]],
+    ["budget-actual",["Actual less budget","actual - budget","₹"]],
+    ["ratios",["Current ratio","current_assets / current_liabilities","x"]],
+    ["cost-sheet",["Prime cost","direct_material + direct_labour + direct_expenses","₹"]],
+    ["npv-irr",["Single-period project NPV","cash_flow / (1 + discount_rate / 100) - initial_outlay","₹"]],
+    ["depreciation",["Annual straight-line depreciation","(cost - salvage_value) / useful_life","₹"]],
+    ["emi",["Periodic loan interest amount","outstanding_balance * periodic_rate / 100","₹"]],
+    ["material-variance",["Material price variance (actual minus standard)","actual_quantity * (actual_price - standard_price)","₹"]],
+    ["forecast",["One-period revenue forecast","revenue * (1 + growth_rate / 100)","₹"]],
+    ["wacc",["CAPM cost of equity %","risk_free_rate + beta * market_risk_premium","%"]],
+    ["three-statement",["Simplified operating profit","revenue - cost_of_sales - operating_expenses","₹"]],
+    ["working-capital",["Cash conversion cycle","inventory_days + receivable_days - payable_days","days"]],
+    ["scenario",["Revenue change %","(scenario_revenue - base_revenue) / base_revenue * 100","%"]],
+    ["comps",["EV / EBITDA","enterprise_value / ebitda","x"]],
+    ["gst",["GST amount","taxable_value * gst_rate / 100","₹"]],
+    ["inventory",["Average unit cost","total_cost / total_units","₹"]],
+    ["labour-variance",["Labour rate variance (actual minus standard)","actual_hours * (actual_rate - standard_rate)","₹"]],
+    ["mis",["Actual versus target %","actual / target * 100","%"]],
+    ["bank-reconciliation",["Bank balance before error adjustments","closing_balance + deposits_in_transit - outstanding_payments","₹"]],
+    ["dupont-roe",["Three-factor ROE %","profit_margin_percent * asset_turnover * equity_multiplier","%"]],
+    ["cagr",["CAGR %","((ending_value / starting_value)^(1 / years) - 1) * 100","%"]],
+    ["eoq",["Economic order quantity","SQRT(2 * annual_demand * order_cost / annual_holding_cost)","units"]],
+    ["cash-flow-indirect",["Simplified operating cash flow","net_profit + noncash_adjustments - working_capital_increase","₹"]],
+    ["invoice-aging",["Overdue balance %","overdue_balance / total_open_balance * 100","%"]],
+    ["csv-exception-review",["Amount difference","reference_amount - comparison_amount","₹"]],
+    ["prepaid-rollforward",["Closing prepaid balance","opening_prepaid + additions - expense_recognised","₹"]],
+    ["cash-forecast-13",["Closing weekly cash","opening_cash + receipts - payments","₹"]]
+  ]);
   const display=n=>new Intl.NumberFormat("en-IN",{maximumSignificantDigits:12}).format(n);
   function createWorkspace(w){
     const d=w.document,getClient=()=>w.FCH_PLATFORM?.client,gate=createGate(getClient);
-    let host=null,view=0,draft=null,saved=[],parsed=null,result=null,busy=false;
+    let host=null,view=0,draft=null,saved=[],parsed=null,result=null,busy=false,source=null;
     const visible=()=>!!host&&host.isConnected&&d.querySelector(".fch-formula-page")===host;
     const q=s=>host?.querySelector(s);
     const el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
     const setStatus=(message,error=false)=>{if(!visible())return;const n=q(".formula-status");if(n){n.textContent=message;n.classList.toggle("formula-error",error)}};
     const invalidate=()=>{gate.reset();view++;draft=null;parsed=null;result=null;saved=[];busy=false};
     function addCSS(){if(d.getElementById("fch-formula-styles"))return;const link=el("link");link.id="fch-formula-styles";link.rel="stylesheet";link.href="fincraft-formula.css";d.head.appendChild(link)}
-    function baseHeader(){return '<header class="formula-title"><p class="formula-kicker">DATA STUDIO / ACCOUNT TOOL</p><h1>Make your formula.</h1><p>Build a reusable calculation around the numbers that matter to you.</p></header>'}
+    function baseHeader(){return '<header class="formula-title">'+(source?'<div class="formula-context"><button type="button" class="formula-return">← Back to tool</button><span class="formula-context-label"></span></div>':'')+'<p class="formula-kicker">'+(source?'CUSTOM FORMULA / ACCOUNT TOOL':'DATA STUDIO / ACCOUNT TOOL')+'</p><h1>Make your formula.</h1><p>Build a reusable calculation around the numbers that matter to you.</p>'+(source?'<p class="formula-context-help">Create a separate formula. Current tool values are not transferred.</p>':'')+'</header>'}
+    function wireContext(){
+      if(!source||!visible())return;
+      const label=q(".formula-context-label"),back=q(".formula-return");
+      label.textContent=source.title;back.setAttribute("aria-label","Back to "+source.title);
+      back.addEventListener("click",()=>{
+        const id=source?.id;if(!id)return;
+        invalidate();source=null;
+        if(typeof w.FCH_APP?.renderTool==="function")w.FCH_APP.renderTool(id);
+        else w.FCH_APP?.openPage?.("tools");
+      });
+    }
     function locked(message="Sign in to build and save your own formulas."){
       if(!visible())return;
       host.innerHTML=baseHeader()+'<section class="formula-locked"><span class="formula-lock" aria-hidden="true">⌑</span><h2>Your private formula workspace</h2><p class="formula-lock-message"></p><button type="button" class="button button-primary formula-signin">Sign in ↗</button><p class="formula-subtle">Your formulas and inputs are kept with your account, not in the guest workspace.</p></section>';
-      q(".formula-lock-message").textContent=message;
+      wireContext();q(".formula-lock-message").textContent=message;
       q(".formula-signin").addEventListener("click",()=>w.FCH_PLATFORM?.showAuth?.("login"));
       if(!w.FCH_PLATFORM){q(".formula-signin").disabled=true;q(".formula-lock-message").textContent="Account services are unavailable. Please refresh and try again."}
     }
-    function checking(){if(visible())host.innerHTML=baseHeader()+'<section class="formula-locked" role="status"><p>Checking your account…</p></section>'}
+    function checking(){if(visible()){host.innerHTML=baseHeader()+'<section class="formula-locked" role="status"><p>Checking your account…</p></section>';wireContext()}}
     function blank(){return {...defaults,values:Object.create(null)}}
     async function verifyCurrent(ticketView,entry=false){
       const t=await gate.verify();if(ticketView!==view||!visible())return null;
@@ -131,18 +174,29 @@
       return t;
     }
     async function start(){
-      const currentView=view;checking();
+      const currentView=view;
+      // Session candidates are a display optimization only, never an auth grant.
+      // A known guest can see the lock without performing any private/auth request.
+      if(w.FCH_PLATFORM?.hasSessionCandidate?.()===false){locked();return}
+      checking();
       const t=await verifyCurrent(currentView,true);if(!t||!gate.current(t)||currentView!==view)return;
       draft=blank();renderEditor();await loadSaved(t,currentView);
     }
-    function open(){
+    function open(){source=null;mount()}
+    function openFromTool(toolId,title){
+      if(typeof toolId!=="string"||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(toolId)||toolId===ID){open();return}
+      source={id:toolId,title:typeof title==="string"&&title.trim()?title.trim().slice(0,120):"Finance tool"};
+      mount();
+    }
+    function mount(){
       const main=d.querySelector("#mainContent");if(!main)return;
       invalidate();addCSS();host=el("section","fch-formula-page");main.replaceChildren(host);host.scrollIntoView?.({block:"start"});
       // A browser session is untrusted until Supabase Auth verifies the user.
       start().catch(()=>{if(visible()){invalidate();locked("Account verification is temporarily unavailable.")}});
     }
-    function authChanged(){
+    function authChanged({clearContext=false}={}){
       const wasVisible=visible();invalidate();
+      if(clearContext)source=null;
       if(wasVisible){checking();setTimeout(()=>{if(visible())start().catch(()=>{if(visible())locked("Account verification is unavailable.")})},0)}
     }
     function formValues(){
@@ -184,9 +238,10 @@
         '<aside class="formula-card formula-output"><h2>Result</h2><div class="formula-result"><strong class="formula-result-number">—</strong><span class="formula-result-unit"></span></div>'+
         '<button type="button" class="button button-secondary formula-save" disabled>Save to my formulas</button><p class="formula-subtle">Saved calculations include the formula, inputs and result. Only your account can retrieve them.</p>'+
         '<div class="formula-saved-head"><h2>My formulas</h2><button type="button" class="formula-reload">Refresh</button></div><div class="formula-saved-list" aria-live="polite"><p class="formula-subtle">Loading your formulas…</p></div></aside></div>';
-      q("#formula-name").value=draft.name;q("#formula-expression").value=draft.expression;q("#formula-unit").value=draft.unit;
-      for(const [label,expression,unit] of examples){
-        const b=el("button","formula-example",label);b.type="button";q(".formula-example-buttons").appendChild(b);
+      wireContext();q("#formula-name").value=draft.name;q("#formula-expression").value=draft.expression;q("#formula-unit").value=draft.unit;
+      const related=source&&starters.get(source.id), options=related?[related,...examples.filter(e=>e[0]!==related[0])]:examples;
+      for(const [label,expression,unit] of options){
+        const b=el("button","formula-example",related&&label===related[0]?"Related starter: "+label:label);b.type="button";q(".formula-example-buttons").appendChild(b);
         b.addEventListener("click",()=>action(async()=>{draft={name:label,expression,unit,values:Object.create(null)};q("#formula-name").value=label;q("#formula-expression").value=expression;q("#formula-unit").value=unit;prepare()}));
       }
       q(".formula-verify").addEventListener("click",()=>action(async()=>prepare()));
@@ -251,7 +306,7 @@
         }));b.disabled=busy;
       }
     }
-    return {tools,open,authChanged};
+    return {tools,open,openFromTool,authChanged};
   }
-  return {tools,parse,evaluate,createGate,createWorkspace};
+  return {tools,parse,evaluate,createGate,createWorkspace,starters};
 });

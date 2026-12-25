@@ -404,7 +404,7 @@ function acceptSession(session,{initial=false}={}){
  currentUser=next;updateAccountButton();
  if(initial||oldId!==newId){
   // Formula data must be cleared synchronously before displaying another identity.
-  window.FCH_FORMULA?.authChanged?.();
+  window.FCH_FORMULA?.authChanged?.({clearContext:!!oldId&&oldId!==newId});
   // Invalidate old calendar requests and clear private cache before the next identity can render.
   calendarRequest++;personalEvents=[];publicEvents=[];calendarBusy=false;calendarMutation=false;eventDraft=null;pendingSave=null;pendingDelete=null;
   updateLegacyRecovery();
@@ -429,5 +429,5 @@ sb.auth.onAuthStateChange((event,session)=>{
  authObserved=true;acceptSession(session,{initial});
 });
 sb.auth.getSession().then(({data,error})=>{if(error)console.warn("Supabase session could not load",error.message);if(!authObserved){authObserved=true;acceptSession(data?.session||null,{initial:true})}});
-window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb,getLocalSaved:()=>localRows(),setLocalSaved:rows=>setLocalRows(rows)};
+window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb,getLocalSaved:()=>localRows(),setLocalSaved:rows=>setLocalRows(rows),hasSessionCandidate:()=>!!currentUser?.id};
 })();
