@@ -513,3 +513,9 @@ html[data-theme],html:not([data-theme]){--fch-top:52px}
  .topbar .topbar-right{gap:4px!important}
  .topbar .global-search>span{display:none!important}
 }
+
+/* Wider content canvas supports four useful cards earlier on desktop, while
+   retaining three on compact desktops and the existing tablet/phone grids. */
+@media(min-width:1081px) and (max-width:1250px){
+ .quick-grid,.directory-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
