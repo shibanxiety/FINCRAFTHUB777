@@ -79,6 +79,11 @@ function integrationSuite(a,source,execute) {
     for(const m of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)){
       const id=m[1], tag=m[0], val=tag.match(/\bvalue="([^"]*)"/)?.[1]??"";
       dom[id]=element(id,val);dynamicIds.add(id);
+      const ctl=tag.match(/^<(input|select|textarea)\b/i);
+      if(ctl){dom[id].tagName=ctl[1].toUpperCase();dom[id].type=tag.match(/\btype="([^"]+)"/)?.[1]||"text";}
+      if(ctl?.[1]==="select"){const content=html.slice(m.index+tag.length,html.indexOf("</select>",m.index));dom[id].options=Array.from(content.matchAll(/<option value="([^"]+)"/g),m=>({value:m[1]}));dom[id].value=dom[id].options[0]?.value||"";}
+      if(ctl?.[1]==="textarea"){dom[id].value=html.slice(m.index+tag.length,html.indexOf("</textarea>",m.index));}
+      if(id==="toolResults"){Object.defineProperty(dom[id],"innerText",{get(){return this.innerHTML.replace(/<[^>]*>/g," ")}});}
     }
   }});
   const document={
@@ -87,7 +92,7 @@ function integrationSuite(a,source,execute) {
       if(s==="#toolResults .result-note"){const match=dom.toolResults?.innerHTML.match(/class="result-note"[^>]*>(.*)/s);return match?{textContent:match[1].replace(/<[^>]*>/g," ")}:null}
       return dom[s.replace(/^#/,"")]??null;
     },
-    querySelectorAll:s=>s===".category-nav [data-category]"?navs.filter(x=>x.dataset.category):s===".nav-item"?navs:[],
+    querySelectorAll:s=>s===".category-nav [data-category]"?navs.filter(x=>x.dataset.category):s===".nav-item"?navs:s==="#toolForm input,#toolForm select,#toolForm textarea"?Object.values(dom).filter(x=>dynamicIds.has(x.id)&&["INPUT","SELECT","TEXTAREA"].includes(x.tagName)):s==="#toolForm input[type='number']"?Object.values(dom).filter(x=>dynamicIds.has(x.id)&&x.type==="number"):[],
     addEventListener:(event,fn)=>docEvents[event]=fn,body:element("body"),documentElement:{dataset:{}}
   };
   const window={addEventListener:(event,fn)=>events[event]=fn};
@@ -126,11 +131,22 @@ function integrationSuite(a,source,execute) {
   dom.brBook.value="10298.75";dom.toolForm.handlers.input();ok(dom.toolResults.innerHTML.includes("REVIEW DIFFERENCE"));ok(dom.toolResults.innerHTML.includes("1.25"));
   dom.brBook.value="";app.calculate();ok(dom.toolResults.innerHTML.includes("CHECK INPUTS"));
   dom.resetTool.handlers.click();ok(dom.toolResults.innerHTML.includes("RECONCILED"));
+  dom.brBook.value="10298.75"; app.calculate();
   dom.saveResult.handlers.click();
   const saved=JSON.parse(store.get("fch-saved-v2:guest"));
-  eq(saved[0].toolId,"bank-reconciliation");eq(saved[0].title,"Bank Reconciliation");
+  eq(saved[0].toolId,"bank-reconciliation");eq(saved[0].title,"Bank Reconciliation");eq(saved[0].inputData.brBook,"10298.75");ok(saved[0].outputData.text.includes("1.25"));
   app.openPage("overview");ok(dom.recentWork.innerHTML.includes("Bank Reconciliation"));app.openPage("saved");ok(main.innerHTML.includes("Bank Reconciliation"));
-  clickData("[data-open-saved]",{openSaved:saved[0].id});ok(main.innerHTML.includes("Bank Reconciliation"));ok(dom.toolResults.innerHTML.includes("RECONCILED"));
+  clickData("[data-open-saved]",{openSaved:saved[0].id});ok(main.innerHTML.includes("Bank Reconciliation"));eq(dom.brBook.value,"10298.75");ok(dom.toolResults.innerHTML.includes("REVIEW DIFFERENCE"));ok(dom.toolResults.innerHTML.includes("1.25"));
+  // Reject snapshots with unknown fields, without writing arbitrary document IDs.
+  store.set("fch-saved-v2:guest",JSON.stringify([{...saved[0],inputData:{...saved[0].inputData,globalSearch:"do not touch"}}]));
+  const searchBefore=dom.globalSearch.value;
+  app.openPage("saved");clickData("[data-open-saved]",{openSaved:saved[0].id});eq(dom.globalSearch.value,searchBefore);eq(dom.brBook.value,"10300");ok(dom.toast.textContent.includes("unavailable or outdated"));
+  store.set("fch-saved-v2:guest",JSON.stringify(saved));
+  app.renderTool("chart-maker");dom.chartTitle.value="Test custom chart";dom.chartData.value="Alpha,5\nBeta,7";dom.chartType.value="line";app.calculate();dom.saveResult.handlers.click();
+  const chartSaved=JSON.parse(store.get("fch-saved-v2:guest"))[0];
+  eq(chartSaved.inputData.chartTitle,"Test custom chart");eq(chartSaved.inputData.chartData,"Alpha,5\nBeta,7");eq(chartSaved.inputData.chartType,"line");ok(chartSaved.outputData.text.includes("Test custom chart"));
+  app.openPage("saved");clickData("[data-open-saved]",{openSaved:chartSaved.id});eq(dom.chartTitle.value,"Test custom chart");eq(dom.chartData.value,"Alpha,5\nBeta,7");eq(dom.chartType.value,"line");ok(dom.toolResults.innerHTML.includes("chart-line-path"));
+  store.set("fch-saved-v2:guest",JSON.stringify(saved));
   for(const [id,expected] of [["dupont-roe","24.00%"],["cagr","10.00%"],["eoq","1,000.00"],["cash-flow-indirect","2,89,000.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing result: "+id+" "+dom.toolResults.innerHTML)}
   // Verify isolation across guest, legacy and two independently scoped accounts.
   eq(store.get("fch-saved-v1"),legacy);
@@ -147,6 +163,7 @@ function integrationSuite(a,source,execute) {
   ok(!main.innerHTML.includes("Account B private work"));
   ok(!main.innerHTML.includes("Bank Reconciliation"));
   ok(!main.innerHTML.includes("Legacy private fixture"));
+  clickData("[data-open-saved]",{openSaved:"private-a"});ok(dom.toast.textContent.includes("unavailable or outdated"));app.openPage("saved");
   scope="B";app.refreshSavedView();
   ok(main.innerHTML.includes("Account B private work"));ok(!main.innerHTML.includes("Account A private work"));
   app.openPage("overview");ok(dom.recentWork.innerHTML.includes("Account B private work"));
