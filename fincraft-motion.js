@@ -24,10 +24,27 @@ chevron:'<path d="m9 18 6-6-6-6"/>',
 "tree-analysis":'<rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4M4 12h16M4 12v3M20 12v3"/><rect x="1" y="15" width="6" height="6" rx="1"/><rect x="17" y="15" width="6" height="6" rx="1"/>',
 "cash-flow":'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8m-3-3 3 3-3 3M16 15H8m3 3-3-3 3-3"/>',
 search:'<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
-database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>'
+database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+"discount-cash":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M4 15l-2 3 4 1M16 5l4-1-1 4"/>',
+"depreciation-step":'<path d="M3 4h6v5h6v5h6v7M3 21h18M3 4v17M12 13l4 4h3"/>',
+"loan-calendar":'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h8M8 17h5"/>',
+"material-delta":'<path d="M3 7l6-3 6 3-6 3-6-3zm0 0v7l6 3 6-3V7M9 10v7M16 18h5m-2-2 2 2-2 2"/>',
+"cost-capital":'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9M12 12l-6 6"/>',
+"statement-stack":'<rect x="3" y="4" width="12" height="15" rx="2"/><path d="M7 8h4M7 12h4M7 16h4M17 7h2a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1H8"/>',
+"working-cycle":'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5M4 16a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/>',
+"peer-compare":'<path d="M3 20h18M5 20V10h4v10M10 20V6h4v14M15 20V3h4v17M7 6l3-3"/>',
+"tax-receipt":'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3zM9 15l6-6"/><circle cx="9" cy="9" r="1.5"/><circle cx="15" cy="15" r="1.5"/>',
+"labour-clock":'<circle cx="8" cy="7" r="3"/><path d="M2 19v-2a5 5 0 0 1 5-5h1"/><circle cx="16.5" cy="16.5" r="5.5"/><path d="M16.5 13v4h3"/>',
+"growth-percent":'<path d="M3 20h18M5 16l5-5 4 3 6-8m-4 0h4v4M7 7l4-4"/><circle cx="5" cy="5" r="1.5"/><circle cx="11" cy="7" r="1.5"/>',
+"order-cycle":'<path d="M4 8l8-4 8 4-8 4-8-4zm0 0v9l8 4 8-4V8M12 12v9M4 4l-2 2m0-5v5h5"/>',
+"aging-clock":'<path d="M4 3h12v9M4 3v17h7M8 7h4M8 11h3"/><circle cx="16.5" cy="16.5" r="5.5"/><path d="M16.5 13v4h3"/>',
+"reconcile-list":'<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/><path d="M5 8h3M5 12h3M16 8h3M16 12h3M8 16h8m-2-2 2 2-2 2"/>',
+"prepaid-months":'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h4v4H7zM14 14h4M14 18h4"/>',
+"forecast-calendar":'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 18l3-4 3 2 4-4"/>',
+"formula-fx":'<path d="M12 4H9a3 3 0 0 0-3 3v10a3 3 0 0 1-3 3M3 11h8M14 12l7 8M21 12l-7 8"/>'
+
 };
-const TOOLS={
-"break-even":["target","red"],dcf:["chart-no-axes-combined","red"],"budget-actual":["clipboard-list","blue"],ratios:["scale","violet"],"cost-sheet":["receipt-text","orange"],"chart-maker":["chart-column","green"],"npv-irr":["trending-up","green"],depreciation:["landmark","slate"],emi:["wallet","blue"],"material-variance":["package","orange"],forecast:["chart-spline","violet"],wacc:["scale","red"],"three-statement":["landmark","blue"],"working-capital":["droplet","cyan"],scenario:["sliders-horizontal","purple"],comps:["landmark","slate"],gst:["receipt-text","red"],inventory:["boxes","green"],"labour-variance":["users","orange"],"bank-reconciliation":["bank-check","blue"],"dupont-roe":["tree-analysis","violet"],cagr:["trending-up","green"],eoq:["boxes","orange"],"cash-flow-indirect":["cash-flow","cyan"],mis:["file-chart-column","purple"]};
+const TOOLS={"break-even":["target","slate"],"dcf":["discount-cash","slate"],"budget-actual":["clipboard-list","slate"],"ratios":["scale","slate"],"cost-sheet":["receipt-text","slate"],"chart-maker":["chart-column","slate"],"npv-irr":["trending-up","slate"],"depreciation":["depreciation-step","slate"],"emi":["loan-calendar","slate"],"material-variance":["material-delta","slate"],"forecast":["chart-spline","slate"],"wacc":["cost-capital","slate"],"three-statement":["statement-stack","slate"],"working-capital":["working-cycle","slate"],"scenario":["sliders-horizontal","slate"],"comps":["peer-compare","slate"],"gst":["tax-receipt","slate"],"inventory":["boxes","slate"],"labour-variance":["labour-clock","slate"],"bank-reconciliation":["bank-check","slate"],"dupont-roe":["tree-analysis","slate"],"cagr":["growth-percent","slate"],"eoq":["order-cycle","slate"],"cash-flow-indirect":["cash-flow","slate"],"mis":["file-chart-column","slate"],"invoice-aging":["aging-clock","slate"],"csv-exception-review":["reconcile-list","slate"],"prepaid-rollforward":["prepaid-months","slate"],"cash-forecast-13":["forecast-calendar","slate"],"custom-formula":["formula-fx","slate"]};
 const CAT={Accounting:"landmark",Costing:"receipt-text","FP&A":"chart-no-axes-combined",Valuation:"scale","Data Studio":"database"};
 const PAGE={overview:"chart-no-axes-combined",tools:"calculator",saved:"wallet",calendar:"calendar-days"};
 const svg=(name,cls="")=>'<svg class="fch-lucide '+cls+'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.calculator)+'</svg>';
@@ -48,6 +65,10 @@ function decorate(root){
   el.classList.add("fch-tool-tone-"+meta[1]);
   svgIconFor(".tool-glyph,.rail-shortcut-icon",el,meta[0],id+"-"+meta[0]);
   svgIconFor(".tool-open-mark",el,"chevron","chevron");
+ });
+ root.querySelectorAll(".tool-title-row[data-tool-identity]").forEach(el=>{
+  const id=el.dataset.toolIdentity;
+  svgIconFor(".tool-title-glyph",el,(TOOLS[id]||["calculator"])[0],id+"-detail");
  });
  root.querySelectorAll(".workbench-card[data-category]").forEach(el=>{
   const name=el.dataset.category;
