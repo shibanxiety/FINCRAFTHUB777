@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="fincraft-air.css">
   <link rel="stylesheet" href="fincraft-office.css">
   <link rel="stylesheet" href="fincraft-currency.css">
+  <link rel="stylesheet" href="fincraft-search.css">
 </head>
 <body>
   <div class="app-shell">
@@ -59,7 +60,7 @@
           <div class="breadcrumb"><span>FINCRAFT</span><b>/</b><strong id="crumbCurrent">OVERVIEW</strong></div>
         </div>
         <div class="topbar-right">
-          <label class="global-search"><span>⌕</span><input type="search" id="globalSearch" placeholder="Find a tool..." autocomplete="off"><kbd>⌘ K</kbd></label>
+          <div class="global-search" role="search" aria-label="Find finance tools"><span aria-hidden="true">⌕</span><input type="search" id="globalSearch" role="combobox" aria-label="Find a finance tool" aria-autocomplete="list" aria-expanded="false" aria-controls="globalSearchResults" aria-keyshortcuts="Control+k Meta+k" placeholder="Find a tool..." autocomplete="off"><button type="button" id="globalSearchClear" class="global-search-clear" aria-label="Clear search" title="Clear search" hidden>×</button><kbd aria-hidden="true">⌘ K</kbd><div id="globalSearchPanel" class="global-search-panel" hidden><div class="global-search-panel-head"><strong>Finance tools</strong><span id="globalSearchStatus" role="status" aria-live="polite"></span></div><div id="globalSearchResults" class="global-search-results" role="listbox" aria-label="Matching finance tools"></div><button type="button" id="globalSearchAll" class="global-search-all">View all results ↗</button></div></div>
           <select id="fchCurrency" class="fch-currency-select" aria-label="Currency denomination (no exchange-rate conversion)" title="Currency denomination only — no conversion"><option value="INR" title="Indian rupee">INR</option><option value="USD" title="US dollar">USD</option><option value="EUR" title="Euro">EUR</option><option value="GBP" title="British pound">GBP</option><option value="AED" title="UAE dirham">AED</option><option value="SGD" title="Singapore dollar">SGD</option><option value="JPY" title="Japanese yen">JPY</option><option value="AUD" title="Australian dollar">AUD</option><option value="CAD" title="Canadian dollar">CAD</option><option value="CHF" title="Swiss franc">CHF</option><option value="HKD" title="Hong Kong dollar">HKD</option><option value="BDT" title="Bangladeshi taka">BDT</option></select><span class="topbar-divider"></span>
           <button class="icon-button theme-toggle" type="button" id="themeToggle" aria-label="Toggle theme" title="Toggle light / dark">◐</button>
           <button class="avatar" id="accountButton" type="button" aria-label="Sign in to FincraftHub" title="Account">S</button>

@@ -58,20 +58,25 @@ function openPage(p){closeSide();if(p==="overview")overview();if(p==="tools")dir
 function exportSaved(){download("fincrafthub-saved-work.json",JSON.stringify(getSaved(),null,2),"application/json")}
 function initTheme(){let x=null;try{x=localStorage.getItem(THEME)}catch(e){}if(x==="light"||x==="dark")document.documentElement.dataset.theme=x;$("#themeToggle")?.addEventListener("click",()=>{const n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem(THEME,n)}catch(e){}toast(n==="light"?"Light mode enabled.":"Dark mode enabled.")})}
 document.addEventListener("click",e=>{
+ const clear=e.target.closest("[data-search-clear],#globalSearchClear");if(clear){e.preventDefault();clearGlobalSearch();return}
+ const st=e.target.closest("[data-search-tool]");if(st){e.preventDefault();openSearchTool(st.dataset.searchTool);return}
+ if(e.target.closest("#globalSearchAll")){e.preventDefault();directory("All",$("#globalSearch")?.value||"");return}
  const p=e.target.closest("[data-page]");if(p){e.preventDefault();openPage(p.dataset.page);return}
- const c=e.target.closest("[data-category]");if(c){e.preventDefault();closeSide();directory(c.dataset.category);return}
- const f=e.target.closest("[data-filter]");if(f){directory(f.dataset.filter,$("#directorySearch")?.value||"");return}
+ const c=e.target.closest("[data-category]");if(c){e.preventDefault();closeSide();directory(c.dataset.category,currentPage==="tools"?$("#globalSearch")?.value||"":"");return}
+ const f=e.target.closest("[data-filter]");if(f){directory(f.dataset.filter,$("#globalSearch")?.value||"");return}
  const t=e.target.closest("[data-tool-id]");if(t){e.preventDefault();renderTool(t.dataset.toolId);return}
- if(e.target.closest("[data-back]")){directory();return}
+ if(e.target.closest("[data-back]")){directory(directoryReturn.cat,directoryReturn.query);return}
  const o=e.target.closest("[data-open-saved]");if(o){const x=getSaved().find(y=>y.id===o.dataset.openSaved);if(x)openSavedResult(x);return}
  const d=e.target.closest("[data-delete-saved]");if(d){if(setSaved(getSaved().filter(x=>x.id!==d.dataset.deleteSaved))){savedPage();toast("Saved item deleted.")}return}
  if(e.target.closest("#exportSaved")){exportSaved();return}
  if(e.target.closest("#sidebarToggle")){document.body.classList.toggle("sidebar-open");$("#sidebarToggle").setAttribute("aria-expanded",document.body.classList.contains("sidebar-open"));return}
  if(e.target.id==="mobileScrim")closeSide();
 });
-$("#globalSearch").addEventListener("input",e=>directory("All",e.target.value));
-$("#globalSearch").addEventListener("focus",()=>{if(currentPage!=="tools")directory("All",$("#globalSearch").value)});
-$("#globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();directory("All",e.target.value)}});
-window.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#globalSearch").focus()}if(e.key==="Escape")closeSide()});
-initTheme();initCurrency();overview();window.FCH_APP_READY=true;window.FCH_APP={openPage:openPage,renderTool:renderTool,calculate:calculate,leaveCalculator:()=>{activeTool=null;currentPage="calendar";currencyState?.enter(null);updateCurrencyUI()},refreshSavedView:()=>{if(currentPage==="saved"&&$("#exportSaved"))savedPage();else if(currentPage==="overview"&&$("#recentWork"))recent()},version:"2026.12-liquid"};
+$("#globalSearch")?.addEventListener("input",runGlobalSearch);
+$("#globalSearch")?.addEventListener("focus",()=>{if(currentPage!=="tools"&&normalizeSearch($("#globalSearch").value))showSearchResults($("#globalSearch").value)});
+$("#globalSearch")?.addEventListener("keydown",activateGlobalSearch);
+document.addEventListener("pointerdown",e=>{if(!e.target.closest?.(".global-search"))hideSearchResults()});
+document.addEventListener("focusin",e=>{if(!e.target.closest?.(".global-search"))hideSearchResults()});
+window.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#globalSearch")?.focus()}if(e.key==="Escape"){if($("#globalSearchPanel")&&!$("#globalSearchPanel").hidden){e.preventDefault();clearGlobalSearch()}closeSide()}});
+initTheme();initCurrency();overview();window.FCH_APP_READY=true;window.FCH_APP={openPage:openPage,renderTool:renderTool,calculate:calculate,leaveCalculator:()=>{activeTool=null;currentPage="calendar";resetSearchHeader();currencyState?.enter(null);updateCurrencyUI()},refreshSavedView:()=>{if(currentPage==="saved"&&$("#exportSaved"))savedPage();else if(currentPage==="overview"&&$("#recentWork"))recent()},version:"2026.12-liquid"};
 })();

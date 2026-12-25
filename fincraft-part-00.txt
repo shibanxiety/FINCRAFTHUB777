@@ -73,7 +73,7 @@ calculate=()=>{
  for(const mod of toolModules)if(mod.run?.(activeTool,{results,metric,F,M,$,download,currencyCode}))return;
  baseToolCalculate()
 };
-renderTool=(id,override)=>{currencyState?.enter(id,override);const standalone=toolModules.find(mod=>typeof mod.open==="function"&&mod.tools?.some(t=>t[0]===id));if(standalone){const t=findTool(id);closeSide();activeTool=null;currentPage="tool";nav(null,t[2]);standalone.open(id);updateCurrencyUI();return}baseRenderTool(id);updateCurrencyUI()};
+renderTool=(id,override)=>{resetSearchHeader();currencyState?.enter(id,override);const standalone=toolModules.find(mod=>typeof mod.open==="function"&&mod.tools?.some(t=>t[0]===id));if(standalone){const t=findTool(id);closeSide();activeTool=null;currentPage="tool";nav(null,t[2]);standalone.open(id);updateCurrencyUI();return}baseRenderTool(id);updateCurrencyUI()};
 for(const item of $$(".category-nav [data-category]")){
  const badge=item.querySelector("b");if(badge)badge.textContent=String(tools.filter(t=>t[2]===item.dataset.category).length).padStart(2,"0");
 }
@@ -94,7 +94,7 @@ function catCard(c){
 }
 function recent(){const box=$("#recentWork");if(!box)return;const a=getSaved().slice(0,3);box.className=a.length?"saved-list":"recent-empty";box.innerHTML=a.length?a.map(x=>'<div class="saved-row"><div><strong>'+E(x.title)+'</strong><small>'+E(x.category)+' · '+E(x.date)+' · '+E(currencyAPI?.savedLabel(x)||"INR")+' · '+E(x.summary)+'</small></div><button data-open-saved="'+E(x.id)+'">OPEN ↗</button></div>').join(""):'<span class="empty-mark">＋</span><div><strong>No saved calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div>'}
 function overview(){
- currentPage="overview";activeTool=null;currencyState?.enter(null);updateCurrencyUI();
+ currentPage="overview";activeTool=null;directoryReturn={cat:"All",query:""};resetSearchHeader();currencyState?.enter(null);updateCurrencyUI();
  const favourites=["break-even","dcf","ratios","budget-actual","cost-sheet","chart-maker","npv-irr","depreciation"].map(findTool).filter(Boolean);
  main.innerHTML='<div class="dashboard-layout"><section class="dashboard-main">'+
   '<header class="dashboard-heading"><div><h1>Finance, with room<br><em>to think.</em></h1><p>An uncluttered workspace for accounting, costing, financial planning and valuation. Pick a tool, work through the numbers and keep moving.</p><div class="dashboard-heading-actions"><button type="button" class="button button-primary" data-page="tools">EXPLORE ALL TOOLS <span>↗</span></button><button type="button" class="button button-soft" data-tool-id="cost-sheet">OPEN COST SHEET <span>→</span></button></div></div></header>'+
@@ -105,18 +105,106 @@ function overview(){
  '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>'+tools.length+' TOOLS / '+cats.length+' WORKBENCHES</span></footer>';
  nav("overview");recent();
 }
+// One persistent header search. Directory filtering has an independent remembered return state.
+let directoryReturn={cat:"All",query:""},searchActive=-1,searchMatches=[];
+const searchAliases={
+ "break-even":"breakeven break even cvp contribution margin margin of safety target profit sales mix",
+ dcf:"discounted cash flow discounted cashflow intrinsic value terminal enterprise value fcff valuation",
+ "budget-actual":"budget variance flexible budget actual vs plan variance bridge",
+ ratios:"financial ratios ratio analyzer ratio analyser liquidity profitability debt equity roce roa roe quick ratio current ratio",
+ "cost-sheet":"costsheet cost of production cogs overhead costing cost per unit",
+ "chart-maker":"chart graph visualization visualisation line bar area data studio",
+ "npv-irr":"net present value internal rate of return discounted payback mirr capital budgeting",
+ depreciation:"asset depreciation fixed assets amortization amortisation straight line wdv slm",
+ emi:"loan installment instalment amortization interest repayment schedule prepayment loan calculator",
+ "material-variance":"standard costing material price usage mix yield variance",
+ forecast:"sales revenue projection monthly forecast financial planning",
+ wacc:"weighted average cost of capital capital asset pricing model capm",
+ "three-statement":"three statement 3 statement income statement balance sheet cash flow integrated model profit loss",
+ "working-capital":"working capital ccc cash conversion cycle receivable payable inventory dso dio dpo",
+ scenario:"sensitivity what if stress test probability downside upside scenario analysis",
+ comps:"comparable company peer valuation trading multiples pe p e ev ebitda",
+ gst:"goods and services tax cgst sgst igst cess india invoice tax",
+ inventory:"stock valuation fifo weighted average nrv net realizable value stock cost",
+ "labour-variance":"labor labour wage efficiency idle time rate employee standard costing",
+ mis:"management information system reporting kpi dashboard actual budget",
+ "bank-reconciliation":"brs bank rec reconcile cash book bank statement journal",
+ "dupont-roe":"du pont dupont return on equity roe decomposition margin asset turnover",
+ cagr:"compound annual growth rate annualized return xirr dated cash flow",
+ eoq:"economic order quantity reorder point inventory ordering cost safety stock",
+ "cash-flow-indirect":"cashflow cash flow statement indirect method operating investing financing cfo cfi cff",
+ "invoice-aging":"ar ap aging ageing accounts receivable payable outstanding unpaid invoice overdue debtors creditors",
+ "csv-exception-review":"csv reconcile reconciliation match invoice bank transaction exception duplicate reference tolerance",
+ "prepaid-rollforward":"prepaid prepayment amortization amortisation expense schedule roll forward daily proration",
+ "cash-forecast-13":"13 week thirteen week cashflow cash flow liquidity treasury cash runway buffer forecast downside",
+ "custom-formula":"custom formula make your formula expression calculator sign in account"
+};
+function normalizeSearch(value){return String(value??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")}
+function matchTools(cat,query){
+ const q=normalizeSearch(query),words=q?q.split(" "):[];
+ return tools.map((t,i)=>{if(cat!=="All"&&t[2]!==cat)return null;if(!q)return {t,i,score:0};
+  const title=normalizeSearch(t[1]),id=normalizeSearch(t[0]),aliases=normalizeSearch(searchAliases[t[0]]),body=normalizeSearch([t[2],t[4],t[5]].join(" ")),all=[title,id,aliases,body].join(" "),tokens=all.split(" ");
+  if(!words.every(w=>tokens.some(token=>token===w||(w.length>=3&&token.startsWith(w))||(w.length>=5&&token.includes(w)))||(words.length===1&&w.length<=2&&[...title.split(" "),...id.split(" ")].some(token=>token.startsWith(w)))))return null;
+  const score=(title===q?100:0)+(id===q?80:0)+(title.startsWith(q)?30:0)+(title.includes(q)?20:0)+(aliases.includes(q)?12:0)+words.reduce((n,w)=>n+(title.split(" ").includes(w)?4:0),0);
+  return {t,i,score};
+ }).filter(Boolean).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.t)
+}
+function setSearchValue(value){const input=$("#globalSearch");if(input&&input.value!==String(value??""))input.value=String(value??"");const clear=$("#globalSearchClear");if(clear)clear.hidden=!input?.value}
+function hideSearchResults(){const panel=$("#globalSearchPanel"),input=$("#globalSearch");if(panel)panel.hidden=true;if(input){input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant")}searchActive=-1;searchMatches=[]}
+function resetSearchHeader(){setSearchValue("");hideSearchResults()}
+function searchOptionMarkup(t,i){return '<button type="button" role="option" aria-selected="false" class="global-search-option" id="search-option-'+i+'" data-search-tool="'+E(t[0])+'"><span><strong>'+E(t[1])+'</strong><small>'+E(t[2])+(t[0]==="custom-formula"?" · Account only":"")+'</small></span><span aria-hidden="true">↗</span></button>'}
+function showSearchResults(query){
+ const panel=$("#globalSearchPanel"),list=$("#globalSearchResults"),status=$("#globalSearchStatus"),all=$("#globalSearchAll"),input=$("#globalSearch");
+ if(!panel||!list||!input||!normalizeSearch(query)){hideSearchResults();return}
+ searchMatches=matchTools("All",query);searchActive=-1;const visible=searchMatches.slice(0,7);
+ list.innerHTML=visible.length?visible.map(searchOptionMarkup).join(""):'<div class="global-search-empty">No matching tools. Try a task or metric, such as “loan” or “cash flow”.</div>';
+ if(status)status.textContent=searchMatches.length+" "+(searchMatches.length===1?"matching tool":"matching tools");
+ if(all){all.hidden=!searchMatches.length;all.textContent="View all "+searchMatches.length+" "+(searchMatches.length===1?"result":"results")+" ↗"}
+ panel.hidden=false;input.setAttribute("aria-expanded","true");input.removeAttribute("aria-activedescendant");
+}
+function setSearchActive(index){
+ const count=Math.min(searchMatches.length,7);if(!count)return;
+ searchActive=(index+count)%count;const input=$("#globalSearch");
+ $$("#globalSearchResults [role='option']").forEach((el,i)=>{const on=i===searchActive;el.classList.toggle("search-active",on);el.setAttribute("aria-selected",String(on));if(on)el.scrollIntoView?.({block:"nearest"})});
+ input?.setAttribute("aria-activedescendant","search-option-"+searchActive);
+}
+function directoryContent(cat,query,list){
+ if(!list.length)return '<div class="empty-state directory-empty"><strong>No matching tools.</strong><p>Try a different task, metric or spelling.</p><div class="directory-empty-actions"><button type="button" class="button button-soft button-small" data-search-clear>Clear search</button>'+(cat!=="All"?'<button type="button" class="button button-quiet button-small" data-filter="All">Search all categories ↗</button>':'')+'</div></div>';
+ if(cat!=="All"||normalizeSearch(query))return '<div class="directory-grid">'+list.map(card).join("")+'</div>';
+ return cats.map((c,i)=>{const grouped=list.filter(t=>t[2]===c[0]);if(!grouped.length)return "";return '<section class="directory-category-section" aria-labelledby="directory-category-'+i+'"><div class="directory-category-heading"><h2 id="directory-category-'+i+'">'+E(c[0])+'</h2><span>'+grouped.length+' '+(grouped.length===1?"tool":"tools")+'</span></div><div class="directory-grid">'+grouped.map(card).join("")+'</div></section>'}).join("");
+}
+function filterDirectory(query){
+ if(currentPage!=="tools")return;
+ const list=matchTools(categoryNow,query),ready=list.filter(t=>t[6]).length,grid=$("#directoryGrid"),count=$("#directoryCount"),stat=$("#directoryReady"),footer=$("#directoryFooterReady");
+ directoryReturn={cat:categoryNow,query:String(query??"")};
+ if(grid)grid.innerHTML=directoryContent(categoryNow,query,list);
+ if(count)count.textContent=list.length+" RESULTS";
+ if(stat)stat.textContent=String(ready).padStart(2,"0");
+ if(footer)footer.textContent=ready+" READY";
+}
 function directory(cat="All",query=""){
- currentPage="tools";activeTool=null;currencyState?.enter(null);updateCurrencyUI();categoryNow=cat;
- const q=String(query||"").toLowerCase();
- const list=tools.filter(t=>(cat==="All"||t[2]===cat)&&(!q||[t[1],t[2],t[4],t[5]].join(" ").toLowerCase().includes(q)));
- const ready=list.filter(t=>t[6]).length;
- main.innerHTML='<section class="directory-hero"><div><div class="eyebrow"><span class="eyebrow-square"></span> FINCRAFT / TOOL DIRECTORY</div><h1>Every finance tool.<br><em>One workspace.</em></h1><p>Find the right calculator, model or reporting tool. Search by task, metric or workbench.</p></div><div class="directory-count-card"><strong>'+String(ready).padStart(2,"0")+'</strong><span>READY TO USE</span><small>'+tools.length+' TOTAL MODULES</small></div></section>'+
-  '<section class="directory-toolbar"><label class="directory-search"><span>⌕</span><input id="directorySearch" type="search" value="'+E(query)+'" placeholder="Search break-even, GST, DCF, working capital..." autocomplete="off"><kbd>⌘ K</kbd></label><div class="directory-filters"><button type="button" class="filter-chip '+(cat==="All"?"active":"")+'" data-filter="All">ALL TOOLS <b>'+tools.length+'</b></button>'+cats.map(c=>'<button type="button" class="filter-chip '+(cat===c[0]?"active":"")+'" data-filter="'+E(c[0])+'">'+E(c[0])+' <b>'+String(tools.filter(t=>t[2]===c[0]).length).padStart(2,"0")+'</b></button>').join("")+'</div></section>'+
-  '<div class="directory-results-head"><span id="directoryCount">'+list.length+' RESULTS</span><small>SELECT ANY CARD TO OPEN ITS CALCULATOR</small></div><div class="directory-grid" id="directoryGrid">'+(list.length?list.map(card).join(""):'<div class="empty-state">No matching tools. Try a broader search.</div>')+'</div>'+
-  '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>LOCAL CALCULATIONS / ACCOUNT-SYNCED SAVED OUTPUTS.</span><span>'+ready+' READY</span></footer>';
- nav("tools",cat==="All"?null:cat);
- const search=$("#directorySearch");
- search.addEventListener("input",()=>{
-  const value=search.value.toLowerCase();
-  const matches=tools.filter(t=>(cat==="All"||t[2]===cat)&&(!value||[t[1],t[2],t[4],t[5]].join(" ").toLowerCase().includes(value)));
-  $("#directoryCount").textContent=matches.length+" RESULTS";
+ if(cat!=="All"&&!cats.some(c=>c[0]===cat))cat="All";
+ currentPage="tools";activeTool=null;currencyState?.enter(null);updateCurrencyUI();categoryNow=cat;directoryReturn={cat,query:String(query??"")};
+ setSearchValue(query);hideSearchResults();
+ const list=matchTools(cat,query),ready=list.filter(t=>t[6]).length;
+ main.innerHTML='<section class="directory-hero"><div><div class="eyebrow"><span class="eyebrow-square"></span> FINCRAFT / TOOL DIRECTORY</div><h1>Every finance tool.<br><em>One workspace.</em></h1><p>Use the search at the top to find a calculator by task, metric or category. Select a workbench to narrow your results.</p></div><div class="directory-count-card"><strong id="directoryReady">'+String(ready).padStart(2,"0")+'</strong><span>READY TO USE</span><small>'+tools.length+' TOTAL MODULES</small></div></section>'+
+  '<section class="directory-toolbar" aria-label="Filter tools"><div class="directory-filters"><button type="button" aria-pressed="'+(cat==="All")+'" class="filter-chip '+(cat==="All"?"active":"")+'" data-filter="All">ALL TOOLS <b>'+tools.length+'</b></button>'+cats.map(c=>'<button type="button" aria-pressed="'+(cat===c[0])+'" class="filter-chip '+(cat===c[0]?"active":"")+'" data-filter="'+E(c[0])+'">'+E(c[0])+' <b>'+String(tools.filter(t=>t[2]===c[0]).length).padStart(2,"0")+'</b></button>').join("")+'</div></section>'+
+  '<div class="directory-results-head"><span id="directoryCount" role="status" aria-live="polite" aria-atomic="true">'+list.length+' RESULTS</span><small>SELECT ANY CARD TO OPEN ITS CALCULATOR</small></div><div class="directory-results" id="directoryGrid">'+directoryContent(cat,query,list)+'</div>'+
+  '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>LOCAL CALCULATIONS / ACCOUNT-SYNCED SAVED OUTPUTS.</span><span id="directoryFooterReady">'+ready+' READY</span></footer>';
+ nav("tools",cat==="All"?null:cat);window.scrollTo?.(0,0);
+}
+function runGlobalSearch(){const value=$("#globalSearch")?.value||"";setSearchValue(value);if(currentPage==="tools"){hideSearchResults();filterDirectory(value)}else showSearchResults(value)}
+function clearGlobalSearch({focus=true}={}){resetSearchHeader();if(currentPage==="tools")filterDirectory("");if(focus)$("#globalSearch")?.focus()}
+function openSearchTool(id){const t=findTool(id);if(!t||!t[6])return;if(currentPage!=="tools")directoryReturn={cat:"All",query:$("#globalSearch")?.value||""};resetSearchHeader();renderTool(id)}
+function activateGlobalSearch(e){
+ const input=$("#globalSearch"),q=input?.value||"",visible=$("#globalSearchPanel")&&!$("#globalSearchPanel").hidden;
+ if(e.key==="Escape"){if(q||visible){e.preventDefault();e.stopPropagation?.();clearGlobalSearch();}return}
+ if(currentPage!=="tools"&&normalizeSearch(q)&&(e.key==="ArrowDown"||e.key==="ArrowUp")){
+  e.preventDefault();if(!visible)showSearchResults(q);setSearchActive(searchActive<0?(e.key==="ArrowDown"?0:Math.min(searchMatches.length,7)-1):searchActive+(e.key==="ArrowDown"?1:-1));return
+ }
+ if(e.key!=="Enter"||!normalizeSearch(q))return;
+ e.preventDefault();const matches=matchTools(currentPage==="tools"?categoryNow:"All",q);
+ if(currentPage!=="tools"&&visible&&searchActive>=0&&searchMatches[searchActive]){openSearchTool(searchMatches[searchActive][0]);return}
+ if(matches.length===1&&matches[0][6]){openSearchTool(matches[0][0]);return}
+ if(currentPage!=="tools")directory("All",q);
+}
