@@ -12,14 +12,14 @@ async function runTests(source,primitives={}){
  const queryLog=[],viewChanges=[],scheduled=[],downloads=[],exportedBlobs=[];
  let respond=async()=>({data:[],error:null});
  class Query{
-  constructor(table){this.info={table,eq:[],gte:[],lte:[],order:[],range:null};queryLog.push(this.info)}
-  select(){return this} eq(...a){this.info.eq.push(a);return this}
+  constructor(table){this.info={table,eq:[],neq:[],gte:[],lte:[],order:[],range:null};queryLog.push(this.info)}
+  select(){return this} eq(...a){this.info.eq.push(a);return this} neq(...a){this.info.neq.push(a);return this}
   gte(...a){this.info.gte.push(a);return this} lte(...a){this.info.lte.push(a);return this}
   order(...a){this.info.order.push(a);return this} range(...a){this.info.range=a;return this}
   insert(x){this.info.insert=x;return this}delete(){this.info.delete=true;return this}
   single(){return this}maybeSingle(){return this}limit(){return this}then(resolve,reject){return Promise.resolve(respond(this.info)).then(resolve,reject)}
  }
- const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},confirm(){return true}};
+ const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},FCH_FORMULA:{authChanged(){viewChanges.push("formula-cleared")}},confirm(){return true}};
  const TestURL=class extends URLImpl{static createObjectURL(blob){exportedBlobs.push(blob);return "blob:test"}static revokeObjectURL(){}};class TestBlob{constructor(parts,options){this.parts=parts;this.type=options?.type}}
  const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
  const consoleStub={warn(){},error(){}},notices=[];
@@ -102,6 +102,7 @@ async function runTests(source,primitives={}){
   const writes=queryLog.slice(logStart).filter(x=>x.insert);
   check("sync only uploads active owner and never guest or legacy archive",writes.length===1&&writes[0].insert.user_id==="owner-B"&&writes[0].insert.title==="Private owner-b");
   check("sync preserves the exact saved input and output snapshot payload",writes[0].insert.input_data.amount==="123.45"&&writes[0].insert.output_data.text==="Output 123.45");
+  check("generic saved-work sync excludes custom formulas from local caching",queryLog.slice(logStart).some(q=>q.neq.some(v=>v[0]==="tool_id"&&v[1]==="custom-formula")));
   check("guest and legacy archives unchanged after authenticated sync",api.localRows(null).map(x=>x.id).join(",")==="guest"&&api.legacyRaw()===legacy);
   check("owner A was untouched by owner B sync",api.localRows("owner-A").map(x=>x.id).join(",")==="owner-a");
   const downloadsBefore=downloads.length;api.exportLegacyArchive();check("legacy export is blocked while signed in",downloads.length===downloadsBefore);
@@ -120,6 +121,7 @@ async function runTests(source,primitives={}){
   api.showAuth("login");check("legacy export button is visible while signed out with an archive",!document.querySelector("#fchLegacyExport").classList.contains("fch-hidden"));api.hideAuth();
   const beforeExportLog=queryLog.length;api.exportLegacyArchive();check("legacy recovery creates local-only JSON archive and no network requests",downloads.length===downloadsBefore+1&&downloads.at(-1).name.endsWith(".json")&&exportedBlobs.at(-1).parts[0]===legacy&&queryLog.length===beforeExportLog&&api.legacyRaw()===legacy);
   api.acceptSession({user:{id:"owner-A"}});
+  check("formula workspace cleared on identity transition",viewChanges.filter(x=>x==="formula-cleared").length>=2);
   check("actual re-sign-in restores own scoped saved rows",api.localRows().map(x=>x.id).join(",")==="owner-a"&&api.legacyRaw()===legacy);
   check("auth defers client calls outside callback lock",scheduled.length>=2);
   return checks;
