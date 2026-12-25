@@ -19,7 +19,7 @@ async function runTests(source,primitives={}){
   insert(x){this.info.insert=x;return this}delete(){this.info.delete=true;return this}
   single(){return this}maybeSingle(){return this}limit(){return this}then(resolve,reject){return Promise.resolve(respond(this.info)).then(resolve,reject)}
  }
- const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},FCH_FORMULA:{authChanged(){viewChanges.push("formula-cleared")}},confirm(){return true}};
+ const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},FCH_FORMULA:{authChanged(options){viewChanges.push("formula-cleared");viewChanges.push(options?.clearContext?"source-cleared":"source-preserved")}},confirm(){return true}};
  const TestURL=class extends URLImpl{static createObjectURL(blob){exportedBlobs.push(blob);return "blob:test"}static revokeObjectURL(){}};class TestBlob{constructor(parts,options){this.parts=parts;this.type=options?.type}}
  const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
  const consoleStub={warn(){},error(){}},notices=[];
@@ -121,6 +121,7 @@ async function runTests(source,primitives={}){
   api.showAuth("login");check("legacy export button is visible while signed out with an archive",!document.querySelector("#fchLegacyExport").classList.contains("fch-hidden"));api.hideAuth();
   const beforeExportLog=queryLog.length;api.exportLegacyArchive();check("legacy recovery creates local-only JSON archive and no network requests",downloads.length===downloadsBefore+1&&downloads.at(-1).name.endsWith(".json")&&exportedBlobs.at(-1).parts[0]===legacy&&queryLog.length===beforeExportLog&&api.legacyRaw()===legacy);
   api.acceptSession({user:{id:"owner-A"}});
+  check("public formula context survives sign-in but clears on signed-in identity departure",viewChanges.includes("source-cleared")&&viewChanges.includes("source-preserved"));
   check("formula workspace cleared on identity transition",viewChanges.filter(x=>x==="formula-cleared").length>=2);
   check("actual re-sign-in restores own scoped saved rows",api.localRows().map(x=>x.id).join(",")==="owner-a"&&api.legacyRaw()===legacy);
   check("auth defers client calls outside callback lock",scheduled.length>=2);
