@@ -1,7 +1,7 @@
 (()=>{
  if(window.__FCH_FINCRAFT_LOADING__)return;
  window.__FCH_FINCRAFT_LOADING__=true;
- const parts=["fincraft-part-00.txt","fincraft-part-01.txt","fincraft-part-02.txt","fincraft-part-03.txt","fincraft-part-04.txt"];
+ const parts=["fincraft-expansion.js","fincraft-part-00.txt","fincraft-part-01.txt","fincraft-part-02.txt","fincraft-part-03.txt","fincraft-part-04.txt"];
  const loadScript=(src,id)=>new Promise(resolve=>{
   if(id&&document.getElementById(id)){resolve(true);return}
   const s=document.createElement("script");if(id)s.id=id;s.src=src;
