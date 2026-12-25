@@ -84,3 +84,24 @@ test("saved mode survives, old Simple snapshots migrate, invalid snapshots roll 
  assert.equal(restoreSavedInputs({fchMethodMode:"bad",x:"17"}),false);assert.equal(fields[0].value,"51");
  `);run(assert);
 });
+
+test("actual shared shell binds both method buttons before initial calculation",()=>{
+ const shellSource=core2.slice(core2.indexOf("function shell("),core2.indexOf("function metric("));
+ const run=new Function("assert",`
+ let activeTool=null,currentPage="overview",methodDrafts={},count=0,switched=[],formula=[],saved=0,reset=0;
+ const t=["test","Test Tool","Accounting"],tools=[t],c={f:"<input>",m:"method"},main={innerHTML:""};
+ const element=()=>({events:{},addEventListener(type,fn){this.events[type]=fn}});
+ const els=Object.fromEntries(["#toolForm","#runCalculation","#resetTool","#saveResult","#fchFormulaForTool"].map(id=>[id,element()]));
+ const buttons=["basic","advanced"].map(mode=>Object.assign(element(),{dataset:{methodMode:mode}}));
+ const $=id=>els[id]||null;const $$=id=>id==="#toolForm [data-method-mode]"?buttons:[];
+ const E=s=>String(s??""),methodForm=()=>c.f,nav=()=>{},calculate=()=>count++,toast=()=>{},
+ switchMethod=(id,mode)=>switched.push([id,mode]),openToolFormula=t=>formula.push(t[0]),saveResult=()=>saved++,setMethodMode=()=>{reset++;return true};
+ `+shellSource+`
+ shell(t,c);assert.equal(count,1,"initial calculation must run after all handlers are bound");
+ assert.equal(activeTool,"test");assert.equal(currentPage,"tool");
+ buttons[0].events.click();buttons[1].events.click();assert.deepEqual(switched,[["test","basic"],["test","advanced"]]);
+ els["#fchFormulaForTool"].events.click();assert.deepEqual(formula,["test"]);
+ els["#runCalculation"].events.click();assert.equal(count,2);
+ els["#saveResult"].events.click();assert.equal(saved,1);els["#resetTool"].events.click();assert.equal(reset,1);assert.equal(count,3);
+ `);run(assert)
+});
