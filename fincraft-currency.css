@@ -1,0 +1,7 @@
+/* Currency denomination control, aligned with compact header. */
+.fch-currency-select{box-sizing:border-box;flex:none;min-width:0;width:76px;height:34px;padding:0 5px 0 8px;background:var(--panel,#fff);color:var(--text,#18201e);border:1px solid var(--hairline,#aab3ad);border-radius:6px;font-weight:600;font-size:12px;line-height:1;font-family:inherit;cursor:pointer;color-scheme:light dark}
+.fch-currency-select:disabled{opacity:.72;cursor:default}
+.fch-currency-select:focus-visible{outline:2px solid var(--blue,#477dc5);outline-offset:2px}
+html[data-theme="dark"] .fch-currency-select{color:#e8efec;background:#202b27;border-color:#52615a}
+@media(max-width:700px){.fch-currency-select{width:67px;height:38px;padding-left:4px;font-size:11px}}
+@media(max-width:360px){.fch-currency-select{width:62px;padding-left:3px}}

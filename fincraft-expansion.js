@@ -25,7 +25,7 @@
         ["brDebit","Bank debits not yet in books",100,"₹"],
         ["brBookError","Cash book error correction",0,"₹","Signed amount: increases +, decreases −."]
       ]]],
-      method:"Adjusted bank statement = statement balance + deposits in transit − outstanding payments + bank errors. Adjusted cash book = cash book balance + unrecorded bank credits − unrecorded bank debits + book errors. Unexplained difference = adjusted statement − adjusted cash book. The amounts are reconciled to the nearest paise."
+      method:"Adjusted bank statement = statement balance + deposits in transit − outstanding payments + bank errors. Adjusted cash book = cash book balance + unrecorded bank credits − unrecorded bank debits + book errors. Unexplained difference = adjusted statement − adjusted cash book. The amounts are reconciled to two decimal places."
     },
     "dupont-roe": {
       sections:[["01 / PERIOD PERFORMANCE",[
@@ -99,7 +99,7 @@
     // Keep each input and the eventual sum exactly representable as integer paise.
     const scaled = n*100, rounded = Math.round(scaled);
     if (!Number.isSafeInteger(rounded) || Math.abs(scaled-rounded) > Math.max(0.000001, Math.abs(scaled)*Number.EPSILON*2)) {
-      throw new Error(label+" must be a valid amount in rupees and paise.");
+      throw new Error(label+" must be a valid amount with at most two decimal places.");
     }
     return rounded;
   }
@@ -161,13 +161,13 @@
     return {f:'<p class="field-hint">Illustrative inputs — replace with your own figures before using the result.</p><div class="tool-form-grid">'+
       def.sections.map(([heading,fields])=>ui.section(heading)+fields.map(f=>ui.field(...f)).join("")).join("")+'</div>',m:def.method};
   }
-  function output(id,v,o,{metric,results,F,M}){
+  function output(id,v,o,{metric,results,F,M,currencyCode}){
     const percent=n=>F(n)+"%", factor=n=>F(n)+"x";
-    const table=(rows)=>'<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>RECONCILIATION</th><th>AMOUNT (₹)</th></tr></thead><tbody>'+rows.map(([label,amount])=>'<tr><td>'+label+'</td><td>'+M(amount)+'</td></tr>').join("")+'</tbody></table></div>';
+    const table=(rows)=>'<div class="budget-table-wrap"><table class="data-table"><thead><tr><th>RECONCILIATION</th><th>AMOUNT ('+(currencyCode?.()||"INR")+')</th></tr></thead><tbody>'+rows.map(([label,amount])=>'<tr><td>'+label+'</td><td>'+M(amount)+'</td></tr>').join("")+'</tbody></table></div>';
     switch(id){
       case"bank-reconciliation":
         results([metric("Reconciliation",o.reconciled?"Balanced":"Unreconciled"),metric("Adjusted bank balance",M(o.bankAdj)),metric("Adjusted cash book",M(o.bookAdj)),metric("Unexplained difference",M(o.difference),"Bank less books"),metric("Net cash book adjustment",M(o.bookAdjustment)),metric("Net bank-side adjustment",M(o.bankAdjustment))],
-          (o.reconciled?"Adjusted balances agree to the paise.":"Investigate the remaining difference. Do not force a balancing adjustment.")+" Book-side entries should be supported by evidence; timing differences alone do not require book entries. "+
+          (o.reconciled?"Adjusted balances agree to two decimal places.":"Investigate the remaining difference. Do not force a balancing adjustment.")+" Book-side entries should be supported by evidence; timing differences alone do not require book entries. "+
           table([["Bank statement balance",v.brStatement],["Deposits in transit",v.brTransit],["Outstanding payments",-v.brOutstanding],["Bank errors",v.brBankError],["Adjusted bank balance",o.bankAdj],["Cash book balance",v.brBook],["Unrecorded credits",v.brCredit],["Unrecorded debits",-v.brDebit],["Book errors",v.brBookError],["Adjusted cash book",o.bookAdj]]),o.reconciled?"RECONCILED":"REVIEW DIFFERENCE"); break;
       case"dupont-roe":
         results([metric("Return on equity",percent(o.roe)),metric("Net profit margin",percent(o.margin),"Profit / revenue"),metric("Asset turnover",factor(o.turnover),"Revenue / average assets"),metric("Equity multiplier",factor(o.leverage),"Average assets / average equity"),metric("Return on assets",percent(o.roa)),metric("Average shareholders’ equity",M(o.equity))],

@@ -93,8 +93,8 @@ function cash(v){
 const calculations={"invoice-aging":aging,"csv-exception-review":reconcile,"prepaid-rollforward":prepaid,"cash-forecast-13":cash};
 const defs={
  "invoice-aging":{controls:["daMode","daAsOf","daRows"],method:"Outstanding balances at the selected as-of date are grouped by days after invoice due date. Current includes future and due-today items."},
- "csv-exception-review":{controls:["drLeft","drRight"],method:"Match case-sensitive trimmed references only when exactly one row exists in each file and signed amounts agree to the paise. Duplicate references always require human review, even if totals agree."},
- "prepaid-rollforward":{controls:["dpPeriod","dpContracts"],method:"Opening balance + new prepayments − straight-line monthly expense = closing balance. Contracts start on the first of a month; whole-month service periods only. Residual paise are allocated to the earliest months."},
+ "csv-exception-review":{controls:["drLeft","drRight"],method:"Match case-sensitive trimmed references only when exactly one row exists in each file and signed amounts agree to two decimal places. Duplicate references always require human review, even if totals agree."},
+ "prepaid-rollforward":{controls:["dpPeriod","dpContracts"],method:"Opening balance + new prepayments − straight-line monthly expense = closing balance. Contracts start on the first of a month; whole-month service periods only. Residual hundredths are allocated to the earliest months."},
  "cash-forecast-13":{controls:["dcStart","dcOpening","dcBuffer","dcFlows"],method:"Weekly closing cash = opening cash + expected cash receipts − payments. Each date is assigned to one of thirteen consecutive seven-day periods."}
 };
 const box=(id,label,value,hint)=>'<div class="field full"><label for="'+id+'">'+label+'</label><textarea id="'+id+'" spellcheck="false" rows="7">'+E(value)+'</textarea><span class="field-hint">'+hint+'</span></div>';
