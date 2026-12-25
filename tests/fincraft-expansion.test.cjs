@@ -92,6 +92,8 @@ function integrationSuite(a,source,execute) {
   };
   const window={addEventListener:(event,fn)=>events[event]=fn};
   const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
+  const legacy=JSON.stringify([{id:"legacy-private",toolId:"ratios",title:"Legacy private fixture",category:"Accounting",date:"01 JAN 2026",summary:"Should not surface automatically"}]);
+  store.set("fch-saved-v1",legacy);
   execute(source,{document,window,localStorage,setTimeout:()=>0,clearTimeout:()=>{}});
   const app=window.FCH_APP;
   eq(window.FCH_APP_READY,true);ok(app&&typeof app.calculate==="function");
@@ -125,11 +127,46 @@ function integrationSuite(a,source,execute) {
   dom.brBook.value="";app.calculate();ok(dom.toolResults.innerHTML.includes("CHECK INPUTS"));
   dom.resetTool.handlers.click();ok(dom.toolResults.innerHTML.includes("RECONCILED"));
   dom.saveResult.handlers.click();
-  const saved=JSON.parse(store.get("fch-saved-v1"));
+  const saved=JSON.parse(store.get("fch-saved-v2:guest"));
   eq(saved[0].toolId,"bank-reconciliation");eq(saved[0].title,"Bank Reconciliation");
   app.openPage("overview");ok(dom.recentWork.innerHTML.includes("Bank Reconciliation"));app.openPage("saved");ok(main.innerHTML.includes("Bank Reconciliation"));
   clickData("[data-open-saved]",{openSaved:saved[0].id});ok(main.innerHTML.includes("Bank Reconciliation"));ok(dom.toolResults.innerHTML.includes("RECONCILED"));
   for(const [id,expected] of [["dupont-roe","24.00%"],["cagr","10.00%"],["eoq","1,000.00"],["cash-flow-indirect","2,89,000.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing result: "+id+" "+dom.toolResults.innerHTML)}
+  // Verify isolation across guest, legacy and two independently scoped accounts.
+  eq(store.get("fch-saved-v1"),legacy);
+  const guestRaw=store.get("fch-saved-v2:guest");
+  const sample=(id,title)=>({id,toolId:"ratios",title,category:"Accounting",date:"01 JAN 2026",summary:"Illustrative test fixture"});
+  const scoped={A:[sample("private-a","Account A private work")],B:[sample("private-b","Account B private work")]};
+  let scope="A";
+  window.FCH_PLATFORM={
+    getLocalSaved:()=>scoped[scope],
+    setLocalSaved:a=>{scoped[scope]=JSON.parse(JSON.stringify(a));return true}
+  };
+  app.openPage("saved");
+  ok(main.innerHTML.includes("Account A private work"));
+  ok(!main.innerHTML.includes("Account B private work"));
+  ok(!main.innerHTML.includes("Bank Reconciliation"));
+  ok(!main.innerHTML.includes("Legacy private fixture"));
+  scope="B";app.refreshSavedView();
+  ok(main.innerHTML.includes("Account B private work"));ok(!main.innerHTML.includes("Account A private work"));
+  app.openPage("overview");ok(dom.recentWork.innerHTML.includes("Account B private work"));
+  scope="A";app.refreshSavedView();
+  ok(dom.recentWork.innerHTML.includes("Account A private work"));ok(!dom.recentWork.innerHTML.includes("Account B private work"));
+  app.renderTool("dupont-roe");dom.dpProfit.value="100000";app.calculate();
+  scope="B";app.refreshSavedView();
+  eq(dom.dpProfit.value,"100000");ok(dom.toolResults.innerHTML.includes("20.00%"));
+  dom.saveResult.handlers.click();
+  eq(scoped.B.length,2);eq(scoped.B[0].title,"DuPont ROE Analysis");eq(scoped.A.length,1);
+  eq(store.get("fch-saved-v2:guest"),guestRaw);eq(store.get("fch-saved-v1"),legacy);
+  app.openPage("saved");clickData("[data-delete-saved]",{deleteSaved:"private-b"});eq(scoped.B.length,1);eq(scoped.A.length,1);
+  // A broken platform scope must not read or write the guest data.
+  window.FCH_PLATFORM.getLocalSaved=()=>{throw new Error("scope unavailable")};
+  window.FCH_PLATFORM.setLocalSaved=()=>false;
+  app.refreshSavedView();ok(!main.innerHTML.includes("Bank Reconciliation"));ok(!main.innerHTML.includes("Account A private work"));
+  app.renderTool("cagr");dom.saveResult.handlers.click();eq(dom.toast.textContent,"Could not save in this browser.");
+  eq(store.get("fch-saved-v2:guest"),guestRaw);eq(store.get("fch-saved-v1"),legacy);
+  // If platform is unavailable entirely, the isolated guest scope remains accessible.
+  delete window.FCH_PLATFORM;app.openPage("saved");ok(main.innerHTML.includes("Bank Reconciliation"));ok(!main.innerHTML.includes("Legacy private fixture"));
   return tests;
 }
 
@@ -148,5 +185,5 @@ test("actual loader source ordering, existing dispatcher, new tool navigation, s
   // Lightweight DOM harness for source-level navigation/reporting regression coverage.
   // A separate production browser smoke test is still needed to validate rendered UI.
   const assertions = integrationSuite(assert, source, (code, env) => vm.runInNewContext(code, env));
-  assert.ok(assertions >= 40);
+  assert.ok(assertions >= 60);
 });

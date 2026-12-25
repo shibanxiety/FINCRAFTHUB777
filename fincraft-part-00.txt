@@ -1,7 +1,8 @@
 (()=>{
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), main=$("#mainContent");
-const STORE="fch-saved-v1",THEME="fch-theme";let currentPage="overview",activeTool=null,categoryNow="All",toastTimer;
+// Legacy v1 saved work is retained for explicit recovery; the guest workspace has its own scope.
+const STORE="fch-saved-v2:guest",THEME="fch-theme";let currentPage="overview",activeTool=null,categoryNow="All",toastTimer;
 const tools=[
 ["break-even","Break-even Analysis","Costing","⌗","Find the sales volume where contribution covers fixed costs. Explore margin of safety and target profit.","CVP · CONTRIBUTION",1,1],
 ["dcf","DCF Valuation","Valuation","◈","Discount projected free cash flows, calculate terminal value and bridge enterprise value to equity value.","FCFF · TERMINAL VALUE",1,1],
@@ -38,8 +39,8 @@ for(const item of $$(".category-nav [data-category]")){
  const badge=item.querySelector("b");if(badge)badge.textContent=String(tools.filter(t=>t[2]===item.dataset.category).length).padStart(2,"0");
 }
 const T=()=>new Intl.DateTimeFormat("en-IN",{day:"2-digit",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
-const getSaved=()=>{try{return JSON.parse(localStorage.getItem(STORE)||"[]")}catch{return[]}};
-const setSaved=a=>{try{localStorage.setItem(STORE,JSON.stringify(a))}catch{toast("Could not save in this browser.")}};
+const getSaved=()=>{try{const platform=window.FCH_PLATFORM;const saved=typeof platform?.getLocalSaved==="function"?platform.getLocalSaved():JSON.parse(localStorage.getItem(STORE)||"[]");return Array.isArray(saved)?saved.slice():[]}catch{return[]}};
+const setSaved=a=>{try{if(!Array.isArray(a))throw new Error("Invalid saved-work list");const platform=window.FCH_PLATFORM;if(typeof platform?.setLocalSaved==="function"){if(platform.setLocalSaved(a)===false)throw new Error("Could not save in this account")}else localStorage.setItem(STORE,JSON.stringify(a));return true}catch{toast("Could not save in this browser.");return false}};
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2300)}
 function findTool(id){return tools.find(t=>t[0]===id)}
 function closeSide(){document.body.classList.remove("sidebar-open");$("#sidebarToggle")?.setAttribute("aria-expanded","false")}
