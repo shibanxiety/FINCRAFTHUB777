@@ -446,3 +446,70 @@ html[data-theme="dark"] .mobile-scrim{background:#000a!important}
 @container (min-width:560px){.fch-method-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.fch-method-formula{grid-column:auto}}
 @media(max-width:380px){.fch-method-button{padding:9px!important}}
 @media(prefers-reduced-motion:reduce){.fch-method-button{transition:none!important}}
+
+
+/* Compact workspace chrome: leave more horizontal and vertical room for the
+   finance tools without reducing calculator controls or mobile drawer targets. */
+html[data-theme],html:not([data-theme]){--fch-top:52px}
+.topbar{height:var(--fch-top)!important;min-height:var(--fch-top)!important;padding:0 clamp(14px,2vw,32px)!important;gap:10px!important}
+.topbar-left,.topbar-right{gap:8px!important;min-width:0!important}
+.topbar-left{flex:0 1 auto!important}
+.topbar-right{flex:0 1 auto!important}
+.topbar .global-search{height:36px!important;min-width:72px!important;flex:0 1 min(280px,25vw)!important;width:min(280px,25vw)!important;padding:0 9px!important;gap:6px!important}
+.topbar .global-search input{min-width:0!important}
+.topbar .icon-button,.topbar .avatar{height:36px!important;width:36px!important;min-width:36px!important;flex:none!important}
+.topbar-divider{height:19px!important}
+.breadcrumb{gap:6px!important;white-space:nowrap!important}
+#mainContent{max-width:1880px!important;padding:24px clamp(18px,2.3vw,36px) 44px!important}
+.dashboard-heading{margin-bottom:28px!important}
+@media(min-width:901px){
+ html[data-theme],html:not([data-theme]){--fch-side:202px}
+ body.sidebar-collapsed{--fch-side:64px!important}
+ .sidebar,html[data-theme="dark"] .sidebar{padding:14px 11px 13px!important}
+ .sidebar .brand,html[data-theme="dark"] .sidebar .brand{height:47px!important;min-height:47px!important;gap:8px!important;padding:0 4px 8px!important}
+ .sidebar .brand-mark{width:28px!important;height:28px!important;gap:2px!important}
+ .sidebar .brand-name,html[data-theme="dark"] .sidebar .brand-name{font-size:13px!important;letter-spacing:.035em!important}
+ .sidebar .brand-name small,html[data-theme="dark"] .sidebar .brand-name small{font-size:7px!important;margin-top:4px!important;letter-spacing:.06em!important}
+ .sidebar .sidebar-label,html[data-theme="dark"] .sidebar .sidebar-label{margin:17px 8px 5px!important;font-size:9px!important}
+ .sidebar .nav-item,html[data-theme="dark"] .sidebar .nav-item{height:39px!important;min-height:39px!important;padding:0 8px!important;gap:8px!important;font-size:12px!important}
+ .sidebar .nav-icon{width:19px!important;height:19px!important}
+ .sidebar .nav-icon svg{width:17px!important;height:17px!important}
+ .sidebar .platform-card,html[data-theme="dark"] .sidebar .platform-card{padding:10px!important}
+ .sidebar .platform-title,html[data-theme="dark"] .sidebar .platform-title{font-size:13px!important}
+ .sidebar .platform-card p,html[data-theme="dark"] .sidebar .platform-card p{font-size:10px!important;margin:3px 0 7px!important}
+ .sidebar .platform-card>a{padding-top:7px!important}
+ .sidebar-bottom{padding-top:12px!important}
+ body.sidebar-collapsed .sidebar,html[data-theme="dark"] body.sidebar-collapsed .sidebar{padding:14px 8px 13px!important}
+ body.sidebar-collapsed .sidebar .brand{padding:0 0 8px!important;justify-content:center!important}
+ body.sidebar-collapsed .sidebar .nav-item,html[data-theme="dark"] body.sidebar-collapsed .sidebar .nav-item{padding:0!important;justify-content:center!important}
+ body.sidebar-collapsed .sidebar .nav-icon{width:100%!important}
+}
+@media(min-width:901px) and (max-width:1100px){
+ .topbar-left,.topbar-right{gap:6px!important}
+ .breadcrumb{font-size:10px!important}
+ .topbar .global-search{flex-basis:min(230px,20vw)!important;width:min(230px,20vw)!important}
+ .topbar .global-search kbd{display:none!important}
+}
+@media(max-width:900px){
+ #mainContent{padding:20px 19px 34px!important}
+ .topbar .global-search{flex:1 1 170px!important;width:auto!important;max-width:280px!important}
+ .topbar .topbar-right{flex:1 1 auto!important;justify-content:flex-end!important}
+ .topbar .icon-button,.topbar .avatar{height:40px!important;width:40px!important;min-width:40px!important}
+ .topbar .global-search{height:39px!important}
+}
+@media(max-width:680px){
+ html[data-theme],html:not([data-theme]){--fch-top:52px}
+ #mainContent{padding:18px 14px 30px!important}
+ .topbar{padding:0 10px!important;gap:6px!important}
+ .topbar-left{flex:none!important}
+ .topbar .topbar-right{gap:5px!important}
+ .topbar .global-search{min-width:48px!important;max-width:205px!important;flex:1 1 120px!important;padding:0 6px!important;gap:4px!important}
+ .topbar .global-search input{font-size:12px!important}
+ .topbar .global-search kbd,.topbar-divider{display:none!important}
+ .dashboard-heading{margin-bottom:24px!important}
+}
+@media(max-width:360px){
+ .topbar{padding:0 8px!important;gap:4px!important}
+ .topbar .topbar-right{gap:4px!important}
+ .topbar .global-search>span{display:none!important}
+}
