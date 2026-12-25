@@ -1,38 +1,42 @@
 
 /* FINCRAFTHUB / PRIVATE OFFICE
-   A restrained editorial finance interface. Neutral stone, deep forest ink and
-   instrument-colour accents. This layer deliberately keeps the existing DOM,
+   A restrained editorial finance interface. Carbon black and neutral steel by
+   night; vivid, individually coded instrument accents by day. This layer deliberately keeps the existing DOM,
    calculator IDs, search/filter, account and calendar behavior intact. */
-html[data-theme="light"],html:not([data-theme]){
+html[data-theme="light"]{
   color-scheme:light;
-  --bg:#f3f4f2;--bg-soft:#eaece9;--surface:#f8f9f7;--surface-raised:#fff;--surface-subtle:#f0f2ef;--surface-steel:#e3e7e3;
-  --ink:#162722;--ink-soft:#34443e;--muted:#52625a;--muted-soft:#65766c;
-  --line:#d9dfdb;--line-strong:#bdc8c0;--accent:#174b3b;--accent-hover:#0b3227;--accent-soft:#e3ece7;
-  --blue:#345f92;--blue-soft:#e7edf5;--teal:#126b66;--teal-soft:#e2eeec;
-  --amber:#8a622c;--amber-soft:#f1eadc;--green:#245e45;--green-soft:#e5eee7;--violet:#655278;--violet-soft:#ebe7ef;
-  --card-face:#fdfdfc;--card-edge:#d8ded9;--card-icon:#e7ebe7;
-  --card-depth:0 2px 3px #182f2510,0 9px 20px -18px #182f2555;
-  --card-hover-depth:0 4px 10px #182f2518,0 16px 26px -20px #182f2566;
-  --shadow:0 12px 30px -18px #152b244a;--shadow-soft:0 2px 8px #182f250b;
-  --primary-on:#fff;--sidebar-face:#eaece9;--nav-hover:#e0e5e1;--nav-selected:#d2ded7;
+  --bg:#f5f6fa;--bg-soft:#eef0f6;--surface:#fafbfe;--surface-raised:#fff;--surface-subtle:#f3f5fa;--surface-steel:#e3e7f1;
+  --ink:#182033;--ink-soft:#34425b;--muted:#526079;--muted-soft:#596983;
+  --line:#d9dfea;--line-strong:#b8c5d8;--accent:#2652c7;--accent-hover:#173ca7;--accent-soft:#e5ebff;
+  --blue:#2559c8;--blue-soft:#e7efff;--teal:#067984;--teal-soft:#e1f3f4;
+  --amber:#a55313;--amber-soft:#fff0db;--green:#176745;--green-soft:#dff3e8;--violet:#7344ae;--violet-soft:#f1e9fc;
+  --card-face:#fff;--card-edge:#d4dce9;--card-icon:#e8edfc;
+  --card-depth:0 2px 4px #1c316c0d,0 9px 19px -17px #33468277;
+  --card-hover-depth:0 5px 12px #33468212,0 15px 26px -19px #33468277;
+  --shadow:0 12px 30px -18px #14265355;--shadow-soft:0 2px 8px #1824480c;
+  --primary-on:#fff;--sidebar-face:#eef1f8;--nav-hover:#e4eafa;--nav-selected:#dce6ff;
+}
+html[data-theme="dark"],html:not([data-theme]){
+  color-scheme:dark;
+  --bg:#08090b;--bg-soft:#0d0e10;--surface:#141518;--surface-raised:#1a1b1f;--surface-subtle:#16171a;--surface-steel:#282a30;
+  --ink:#f5f5f7;--ink-soft:#d8dbe0;--muted:#a9aab2;--muted-soft:#999ca6;
+  --line:#2b2d33;--line-strong:#454851;--accent:#b6c8ff;--accent-hover:#d2ddff;--accent-soft:#222b42;
+  --blue:#a9c1ff;--blue-soft:#222b42;--teal:#8ccdd7;--teal-soft:#222b34;
+  --amber:#e9bb84;--amber-soft:#34291d;--green:#8ce0ad;--green-soft:#203329;--violet:#d2bcff;--violet-soft:#30283e;
+  --card-face:#15161a;--card-edge:#2e3037;--card-icon:#24262b;
+  --card-depth:0 2px 3px #0008,0 10px 22px -17px #000b;
+  --card-hover-depth:0 6px 12px #0008,0 16px 26px -19px #000c;
+  --shadow:0 12px 30px -18px #000b;--shadow-soft:0 2px 8px #0005;
+  --primary-on:#151c2b;--sidebar-face:#0f1013;--nav-hover:#1c1e24;--nav-selected:#22252e;
+}
+html[data-theme],html:not([data-theme]){
   --fch-top:64px;--fch-title:"Newsreader",Georgia,serif;
   --fch-ui:"DM Sans",Arial,sans-serif;--fch-numerals:"Manrope","DM Sans",Arial,sans-serif;
   --ease:cubic-bezier(.2,.75,.25,1);
-}
-html[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#111a19;--bg-soft:#151f1e;--surface:#1a2523;--surface-raised:#202d2a;--surface-subtle:#1c2926;--surface-steel:#2b3934;
-  --ink:#f2f4ef;--ink-soft:#d7ded5;--muted:#a4b3a8;--muted-soft:#9aa99f;
-  --line:#334640;--line-strong:#4d6157;--accent:#94c6a8;--accent-hover:#b0d9be;--accent-soft:#314a3f;
-  --blue:#9fbde6;--blue-soft:#27394a;--teal:#80c3b9;--teal-soft:#25423d;
-  --amber:#ddba82;--amber-soft:#3f3527;--green:#9ac7a5;--green-soft:#294337;--violet:#c0acca;--violet-soft:#3b3543;
-  --card-face:#1e2b28;--card-edge:#34463f;--card-icon:#2d3c37;
-  --card-depth:0 2px 3px #0005,0 9px 20px -18px #0008;
-  --card-hover-depth:0 6px 12px #0007,0 16px 26px -20px #000a;
-  --shadow:0 12px 30px -18px #0009;--shadow-soft:0 2px 8px #0003;
-  --primary-on:#15251d;--sidebar-face:#182522;--nav-hover:#22332d;--nav-selected:#304a3d;
-  --fch-title:"Newsreader",Georgia,serif;
-  --fch-ui:"DM Sans",Arial,sans-serif;--fch-numerals:"Manrope","DM Sans",Arial,sans-serif;
+  /* Bridge the original static CSS and calendar's legacy aliases to the active theme. */
+  --bg2:var(--bg-soft);--panel:var(--surface);--panel2:var(--surface-steel);
+  --line-soft:var(--line);--accent-ink:var(--primary-on);--orange:var(--amber);--purple:var(--violet);
+  --lime:var(--accent);--text:var(--ink);--input:var(--surface);
 }
 html{scrollbar-color:var(--line-strong) transparent}
 body{font-size:14px!important;line-height:1.55!important}
@@ -53,9 +57,12 @@ body{font-size:14px!important;line-height:1.55!important}
 .sidebar .brand-name>span{color:var(--accent)!important}
 .sidebar .brand-name small,html[data-theme="dark"] .sidebar .brand-name small{font:600 8px/1.3 var(--fch-ui)!important;letter-spacing:.09em!important;color:var(--muted)!important}
 .sidebar .brand-mark i{border-color:var(--accent)!important}
-.sidebar .brand-mark i:nth-child(2){background:#175d4c!important;border-color:#175d4c!important}
-.sidebar .brand-mark i:nth-child(3){background:#3b7493!important;border-color:#3b7493!important}
-.sidebar .brand-mark i:nth-child(4){background:#9a7b46!important;border-color:#9a7b46!important}
+.sidebar .brand-mark i:nth-child(2){background:#4169dd!important;border-color:#4169dd!important}
+.sidebar .brand-mark i:nth-child(3){background:#8d4ed2!important;border-color:#8d4ed2!important}
+.sidebar .brand-mark i:nth-child(4){background:#c8762b!important;border-color:#c8762b!important}
+html[data-theme="dark"] .sidebar .brand-mark i:nth-child(2){background:#b6c8ff!important;border-color:#b6c8ff!important}
+html[data-theme="dark"] .sidebar .brand-mark i:nth-child(3){background:#687384!important;border-color:#687384!important}
+html[data-theme="dark"] .sidebar .brand-mark i:nth-child(4){background:#a7aab2!important;border-color:#a7aab2!important}
 .sidebar .sidebar-label,html[data-theme="dark"] .sidebar .sidebar-label{font:700 10px/1.4 var(--fch-ui)!important;letter-spacing:.065em!important;margin:23px 9px 8px!important;color:var(--muted)!important}
 .sidebar .primary-nav,.sidebar .category-nav{gap:3px!important}
 .sidebar .nav-item,html[data-theme="dark"] .sidebar .nav-item{height:43px!important;min-height:43px!important;border-radius:8px!important;font:600 13px/1.15 var(--fch-ui)!important;border:1px solid transparent!important;background:transparent!important;color:var(--ink-soft)!important;box-shadow:none!important}
@@ -123,23 +130,35 @@ body.sidebar-collapsed #sidebarToggle{transform:none!important}
 .tool-card h3,.directory-grid .tool-card h3{font:750 clamp(15px,1.28vw,19px)/1.27 var(--fch-ui)!important;letter-spacing:-.025em!important;color:var(--ink)!important;margin:0!important;overflow-wrap:anywhere!important}
 .tool-card p,.directory-grid .tool-card p{font:400 12px/1.5 var(--fch-ui)!important;color:var(--muted)!important;margin:0!important;max-width:none!important}
 .tool-card:not(.coming-soon) .tool-card-foot,.tool-status.ready,.directory-count-card,.tool-title-row .tool-status,.tool-live-note{display:none!important}
-.tool-card-costing{--instrument-tone:#835d2e}
-.tool-card-accounting{--instrument-tone:#31587e}
-.tool-card-fp-a{--instrument-tone:#375b43}
-.tool-card-valuation{--instrument-tone:#655078}
-.tool-card-data-studio{--instrument-tone:#156962}
-.tool-card[data-tool-id="break-even"]{--instrument-tone:#126761}
-.tool-card[data-tool-id="dcf"]{--instrument-tone:#80602e}
-.tool-card[data-tool-id="ratios"]{--instrument-tone:#315d95}
-.tool-card[data-tool-id="budget-actual"]{--instrument-tone:#664e6e}
-.tool-card[data-tool-id="cost-sheet"]{--instrument-tone:#8c6534}
-.tool-card[data-tool-id="chart-maker"]{--instrument-tone:#3a6397}
-.tool-card[data-tool-id="npv-irr"]{--instrument-tone:#275f4b}
-.tool-card[data-tool-id="depreciation"]{--instrument-tone:#126b66}
-.tool-card[data-tool-id="gst"]{--instrument-tone:#49745f}
-.tool-card[data-tool-id="inventory"]{--instrument-tone:#83613d}
-.tool-card[data-tool-id="forecast"]{--instrument-tone:#53738a}
-.tool-card[data-tool-id="scenario"]{--instrument-tone:#716085}
+.tool-card-costing{--instrument-tone:#b35814}
+.tool-card-accounting{--instrument-tone:#2855bc}
+.tool-card-fp-a{--instrument-tone:#673db2}
+.tool-card-valuation{--instrument-tone:#865611}
+.tool-card-data-studio{--instrument-tone:#037e8c}
+.tool-card[data-tool-id="break-even"]{--instrument-tone:#c05f15}
+.tool-card[data-tool-id="dcf"]{--instrument-tone:#7350b9}
+.tool-card[data-tool-id="ratios"]{--instrument-tone:#2855bd}
+.tool-card[data-tool-id="budget-actual"]{--instrument-tone:#8c3ca8}
+.tool-card[data-tool-id="cost-sheet"]{--instrument-tone:#a84b16}
+.tool-card[data-tool-id="chart-maker"]{--instrument-tone:#087a99}
+.tool-card[data-tool-id="npv-irr"]{--instrument-tone:#087367}
+.tool-card[data-tool-id="depreciation"]{--instrument-tone:#4664b7}
+.tool-card[data-tool-id="gst"]{--instrument-tone:#24746a}
+.tool-card[data-tool-id="inventory"]{--instrument-tone:#986522}
+.tool-card[data-tool-id="forecast"]{--instrument-tone:#5550bf}
+.tool-card[data-tool-id="scenario"]{--instrument-tone:#8645bc}
+.tool-card[data-tool-id="bank-reconciliation"]{--instrument-tone:#3152a4}
+.tool-card[data-tool-id="dupont-roe"]{--instrument-tone:#793eaa}
+.tool-card[data-tool-id="cagr"]{--instrument-tone:#056a8b}
+.tool-card[data-tool-id="eoq"]{--instrument-tone:#ae5a11}
+.tool-card[data-tool-id="cash-flow-indirect"]{--instrument-tone:#166f72}
+html[data-theme="light"] .tool-card:not(.coming-soon){background:linear-gradient(155deg,color-mix(in srgb,var(--instrument-tone) 7%,#fff),#fff 56%)!important;border-color:color-mix(in srgb,var(--instrument-tone) 19%,#d4dce9)!important}
+html[data-theme="light"] .tool-card:not(.coming-soon):hover{background:linear-gradient(155deg,color-mix(in srgb,var(--instrument-tone) 12%,#fff),#fff 60%)!important;border-color:color-mix(in srgb,var(--instrument-tone) 58%,#d4dce9)!important}
+html[data-theme="light"] .tool-card .tool-card-category{color:color-mix(in srgb,var(--instrument-tone) 85%,#000)!important;font-weight:700!important}
+html[data-theme="dark"] .tool-card:not(.coming-soon){--instrument-tone:#343945}
+html[data-theme="dark"] .tool-card .tool-glyph{background:#252830!important;border-color:#393d47!important;color:#c8d3f0!important}
+html[data-theme="dark"] .tool-card:hover .tool-glyph{background:#303645!important;border-color:#4e5872!important}
+html[data-theme="dark"] .tool-card .tool-card-category{color:var(--muted)!important}
 .category-section{margin-top:0!important;padding:0!important}
 .workbench-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;border:0!important}
 .workbench-grid .workbench-card{
@@ -295,7 +314,7 @@ body.sidebar-collapsed #sidebarToggle{transform:none!important}
 }
 @media(max-width:900px){
  #mainContent{padding:26px 24px 40px!important}
- .sidebar,html[data-theme="dark"] .sidebar{width:min(285px,87vw)!important;padding:20px 15px 17px!important;box-shadow:12px 0 30px #14251b30!important}
+ .sidebar,html[data-theme="dark"] .sidebar{width:min(285px,87vw)!important;padding:20px 15px 17px!important;box-shadow:12px 0 30px #0005!important}
  body.sidebar-collapsed .sidebar{padding:20px 15px 17px!important}
  .quick-grid,.directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
  .workbench-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
@@ -383,3 +402,23 @@ body.sidebar-collapsed #sidebarToggle{transform:none!important}
  .fch-calendar-actions a{width:100%!important}
  .fch-add-form{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Colour coded light workspaces, monochrome dark surfaces. */
+html[data-theme="light"] .workbench-card[data-category="Accounting"]{--tool-tone:#2855bc}
+html[data-theme="light"] .workbench-card[data-category="Costing"]{--tool-tone:#b35814}
+html[data-theme="light"] .workbench-card[data-category="FP&A"]{--tool-tone:#673db2}
+html[data-theme="light"] .workbench-card[data-category="Valuation"]{--tool-tone:#865611}
+html[data-theme="light"] .workbench-card[data-category="Data Studio"]{--tool-tone:#037e8c}
+html[data-theme="light"] .workbench-grid .workbench-card{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--tool-tone,var(--accent)) 8%,#fff),#fff 75%)!important;
+  border-color:color-mix(in srgb,var(--tool-tone,var(--accent)) 20%,var(--card-edge))!important;
+}
+html[data-theme="light"] .workbench-grid .workbench-card:hover{
+  border-color:var(--tool-tone,var(--accent))!important
+}
+html[data-theme="dark"] .workbench-grid .workbench-card{--tool-tone:#bac5dd!important}
+html[data-theme="dark"] .fch-auth-panel{color:var(--ink)!important}
+html[data-theme="dark"] .fch-auth-message.error{color:#ffaaa2!important}
+.fch-auth-field input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)!important}
+html[data-theme="dark"] .fch-auth-backdrop{background:#000b!important}
+html[data-theme="dark"] .mobile-scrim{background:#000a!important}

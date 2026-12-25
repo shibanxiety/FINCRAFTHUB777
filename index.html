@@ -1,9 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f3f4f2">
+  <meta name="theme-color" content="#08090b">
+  <script>
+    // Apply a saved explicit preference before loading styles; otherwise dark is the default.
+    (()=>{const root=document.documentElement,meta=document.querySelector('meta[name="theme-color"]');try{const choice=localStorage.getItem("fch-theme");if(choice==="light"||choice==="dark")root.dataset.theme=choice}catch(e){}const sync=()=>{meta.content=root.dataset.theme==="light"?"#f5f6fa":"#08090b"};sync();new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["data-theme"]})})();
+  </script>
   <meta name="description" content="FincraftHub — a practical workspace for accounting, financial modelling, FP&A and valuation tools.">
   <title>FincraftHub — Finance, with conviction.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
