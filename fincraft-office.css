@@ -643,3 +643,25 @@ html[data-theme] .tool-title-row{display:flex!important;flex-direction:row!impor
  .directory-category-section{margin-bottom:22px}
 }
 @media(max-width:380px){html[data-theme] .tool-card,html[data-theme] .directory-grid .tool-card{min-height:0!important}}
+
+/* Keep title icon adjacent to its title, and prevent overly long metric rows. */
+html[data-theme] .tool-title-row{justify-content:flex-start!important}
+.fch-tool-heading-copy{flex:1 1 auto}
+html[data-theme="light"] .tool-card:not(.coming-soon):hover{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--category-ink,var(--accent)) 6%,#fff),#fff 75%)!important;
+ border-color:color-mix(in srgb,var(--category-ink,var(--accent)) 64%,var(--line-strong))!important
+}
+#toolResults[data-result-state="review"] .results-head>span{background:var(--amber-soft)!important;color:var(--amber)!important}
+@media(min-width:901px){
+ .tool-main-card:has(#toolForm table) #toolResults .result-grid,
+ .tool-main-card:has(#toolForm textarea) #toolResults .result-grid,
+ .tool-main-card:has(#toolResults table) #toolResults .result-grid,
+ .tool-main-card:has(#toolResults svg) #toolResults .result-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important
+ }
+}
+@media(min-width:651px) and (max-width:900px){
+ #toolResults .result-grid,.tool-main-card:has(#toolForm table) #toolResults .result-grid,.tool-main-card:has(#toolResults table) #toolResults .result-grid{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important
+ }
+}
