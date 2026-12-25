@@ -6,10 +6,10 @@ const path=require("node:path");
 
 async function runTests(source,primitives={}){
  const {TextEncoder:Encoder=TextEncoder,URL:URLImpl=URL}=primitives;
- const makeNode=()=>({innerHTML:"",listeners:{},addEventListener(n,fn){this.listeners[n]=fn},querySelector(s){return s===".fch-calendar-page"&&this.innerHTML.includes('class="fch-calendar-page"')?this:null},querySelectorAll(){return []},setAttribute(){},focus(){},classList:{toggle(){},add(){},remove(){}}});
+ const makeNode=()=>({innerHTML:"",dataset:{},listeners:{},addEventListener(n,fn){this.listeners[n]=fn},querySelector(s){return s===".fch-calendar-page"&&this.innerHTML.includes('class="fch-calendar-page"')?this:null},querySelectorAll(){return []},setAttribute(){},focus(){},classList:{toggle(){},add(){},remove(){}}});
  const nodes=new Map();
- const document={querySelector(s){if(!nodes.has(s))nodes.set(s,makeNode());return nodes.get(s)},querySelectorAll(){return []},documentElement:{dataset:{theme:"light"}},activeElement:null};
- const queryLog=[];
+ const document={querySelector(s){if(!nodes.has(s))nodes.set(s,makeNode());return nodes.get(s)},querySelectorAll(){return []},documentElement:{dataset:{theme:"light"}},activeElement:null,body:{appendChild(){}},createElement(){return {href:"",download:"",click(){downloads.push({name:this.download,href:this.href})},remove(){}}}};
+ const queryLog=[],viewChanges=[],scheduled=[],downloads=[],exportedBlobs=[];
  let respond=async()=>({data:[],error:null});
  class Query{
   constructor(table){this.info={table,eq:[],gte:[],lte:[],order:[],range:null};queryLog.push(this.info)}
@@ -17,15 +17,16 @@ async function runTests(source,primitives={}){
   gte(...a){this.info.gte.push(a);return this} lte(...a){this.info.lte.push(a);return this}
   order(...a){this.info.order.push(a);return this} range(...a){this.info.range=a;return this}
   insert(x){this.info.insert=x;return this}delete(){this.info.delete=true;return this}
-  single(){return this}then(resolve,reject){return Promise.resolve(respond(this.info)).then(resolve,reject)}
+  single(){return this}maybeSingle(){return this}limit(){return this}then(resolve,reject){return Promise.resolve(respond(this.info)).then(resolve,reject)}
  }
- const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},confirm(){return true}};
+ const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},confirm(){return true}};
+ const TestURL=class extends URLImpl{static createObjectURL(blob){exportedBlobs.push(blob);return "blob:test"}static revokeObjectURL(){}};class TestBlob{constructor(parts,options){this.parts=parts;this.type=options?.type}}
  const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
  const consoleStub={warn(){},error(){}},notices=[];
  // Expose the actual private functions in a test-only copy before the browser bootstrap.
  const marker="\nbindAuth();\n";const idx=source.lastIndexOf(marker);if(idx<0)throw Error("Calendar bootstrap marker not found");
- const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
- const api=new Function("window","document","localStorage","toastNotice","console","TextEncoder","URL","return "+hook.trim()+"\n})();")(window,document,localStorage,x=>notices.push(x),consoleStub,Encoder,URLImpl);
+ const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
+ const api=new Function("window","document","localStorage","toastNotice","console","TextEncoder","URL","setTimeout","Blob","return "+hook.trim()+"\n})();")(window,document,localStorage,x=>notices.push(x),consoleStub,Encoder,TestURL,fn=>{scheduled.push(fn)},TestBlob);
  return await exercise(api);
  async function exercise(api){
   const checks=[];
@@ -72,8 +73,44 @@ async function runTests(source,primitives={}){
   respond=async q=>q.delete?{data:[{id:"private-1"}],error:null}:{data:[],error:null};
   await api.deletePersonalEvent("private-1");
   check("mock delete filters owner and event ID and verifies returned ID",queryLog.some(q=>q.delete&&q.eq.some(v=>v[1]==="user-test")&&q.eq.some(v=>v[1]==="private-1"))&&notices.includes("Personal event deleted."));
+
+  // Account-local saved results: legacy untagged cache is preserved and never imported;
+  // guest data is not auto-synced, and delayed writes stay in the original owner scope.
+  const row=id=>({id,toolId:"test",title:"Private "+id,category:"Accounting"});
+  const legacy=JSON.stringify([row("legacy")]);
+  localStorage.setItem("fch-saved-v1",legacy);
+  api.setState({user:null});api.setLocalRows([row("guest")]);
+  check("legacy archive remains separate and is discoverable for explicit local recovery",api.legacyArchiveAvailable()&&api.legacyRaw()===legacy&&api.localRows().map(x=>x.id).join(",")==="guest");
+  api.setState({user:{id:"owner-A"}});api.setLocalRows([row("owner-a")]);
+  api.setState({user:{id:"owner-B"}});api.setLocalRows([row("owner-b")]);
+  api.setState({user:{id:"owner-A"}});
+  check("switching account only reveals the active owner's local saved rows",api.localRows().map(x=>x.id).join(",")==="owner-a");
+  api.setState({user:{id:"owner-B"}});
+  respond=async q=>q.insert?{data:{id:"cloud-b"},error:null}:q.table==="fch_saved_calculations"?{data:[{id:"cloud-b",tool_id:"test",title:"Private owner-b",category:"Accounting",summary:"",input_data:{},output_data:{},created_at:"2026-12-25T00:00:00Z"}],error:null}:{data:[],error:null};
+  const logStart=queryLog.length;await api.syncSaved("owner-B");
+  const writes=queryLog.slice(logStart).filter(x=>x.insert);
+  check("sync only uploads active owner and never guest or legacy archive",writes.length===1&&writes[0].insert.user_id==="owner-B"&&writes[0].insert.title==="Private owner-b");
+  check("guest and legacy archives unchanged after authenticated sync",api.localRows(null).map(x=>x.id).join(",")==="guest"&&api.legacyRaw()===legacy);
+  check("owner A was untouched by owner B sync",api.localRows("owner-A").map(x=>x.id).join(",")==="owner-a");
+  const downloadsBefore=downloads.length;api.exportLegacyArchive();check("legacy export is blocked while signed in",downloads.length===downloadsBefore);
+  api.setState({user:{id:"owner-A"}});
+  let finishInsert;const held=new Promise(resolve=>{finishInsert=resolve});
+  respond=q=>q.insert?held:{data:[],error:null};
+  const pendingStart=queryLog.length,promiseA=api.insertCalculation(row("owner-a"),"owner-A"),promiseB=api.insertCalculation(row("owner-a"),"owner-A");
+  api.setState({user:{id:"owner-B"}});finishInsert({data:{id:"cloud-a"},error:null});await Promise.all([promiseA,promiseB]);
+  check("concurrent same-row insert requests deduplicated",queryLog.slice(pendingStart).filter(x=>x.insert).length===1);
+  check("late insert completion patches only original owner's cache",api.localRows("owner-A")[0].cloudId==="cloud-a"&&api.localRows("owner-B")[0]?.cloudId!=="cloud-a");
+  const startBad=queryLog.length,bad=await api.insertCalculation(row("guest"),"owner-B");
+  check("insert refuses guest row outside active account scope",!!bad.error&&queryLog.length===startBad);
+  document.querySelector("#mainContent").innerHTML="";
+  api.acceptSession(null);
+  check("actual sign-out switches to guest scope without deleting owner caches",api.localRows().map(x=>x.id).join(",")==="guest"&&api.localRows("owner-A").length===1&&viewChanges.includes("overview"));
+  const beforeExportLog=queryLog.length;api.exportLegacyArchive();check("legacy recovery creates local-only JSON archive and no network requests",downloads.length===downloadsBefore+1&&downloads.at(-1).name.endsWith(".json")&&exportedBlobs.at(-1).parts[0]===legacy&&queryLog.length===beforeExportLog&&api.legacyRaw()===legacy);
+  api.acceptSession({user:{id:"owner-A"}});
+  check("actual re-sign-in restores own scoped saved rows",api.localRows().map(x=>x.id).join(",")==="owner-a"&&api.legacyRaw()===legacy);
+  check("auth defers client calls outside callback lock",scheduled.length>=2);
   return checks;
  }
 }
 
-runTests(fs.readFileSync(path.join(__dirname,"..","fincraft-platform.js"),"utf8")).then(checks=>{for(const name of checks)console.log("PASS",name);console.log(checks.length+" calendar checks passed")}).catch(error=>{console.error(error);process.exitCode=1});
+runTests(fs.readFileSync(path.join(__dirname,"..","fincraft-platform.js"),"utf8")).then(checks=>{for(const name of checks)console.log("PASS",name);console.log(checks.length+" calendar/account checks passed")}).catch(error=>{console.error(error);process.exitCode=1});
