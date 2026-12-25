@@ -24,18 +24,26 @@ const tools=[
 ["labour-variance","Labour Variance","Costing","⌗","Calculate labour cost, rate and efficiency variances.","LABOUR · EFFICIENCY",1,0],
 ["mis","MIS Report Builder","FP&A","↗","Assemble financial KPIs and management commentary into a reporting pack.","MANAGEMENT REPORT",1,0]
 ];
+tools.push(...(window.FCH_EXPANSION?.tools??[]));
 const cats=[["Accounting","Statements, ratios, tax and financial reporting.","▤"],["Costing","Cost sheets, contribution and standard costing.","⌗"],["FP&A","Budgets, forecasts, variance and management reporting.","↗"],["Valuation","DCF, cost of capital and investment appraisal.","◈"],["Data Studio","Charts, tables and financial data analysis.","▥"]];
 const F=(n,d=2)=>Number.isFinite(n)?new Intl.NumberFormat("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n):"—";
 const M=n=>Number.isFinite(n)?"₹"+F(n):"—";
 const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const V=(id,d=0)=>{const e=$("#"+id);if(!e)return d;const n=Number(e.value);return Number.isFinite(n)?n:d};
+// Extension tools use the existing workbench shell while retaining the original dispatcher for all other tools.
+const baseToolConfig=cfg, baseToolCalculate=calculate;
+cfg=id=>window.FCH_EXPANSION?.config(id,{field,section})??baseToolConfig(id);
+calculate=()=>{if(!window.FCH_EXPANSION?.run(activeTool,{results,metric,F,M,$}))baseToolCalculate()};
+for(const item of $$(".category-nav [data-category]")){
+ const badge=item.querySelector("b");if(badge)badge.textContent=String(tools.filter(t=>t[2]===item.dataset.category).length).padStart(2,"0");
+}
 const T=()=>new Intl.DateTimeFormat("en-IN",{day:"2-digit",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
 const getSaved=()=>{try{return JSON.parse(localStorage.getItem(STORE)||"[]")}catch{return[]}};
 const setSaved=a=>{try{localStorage.setItem(STORE,JSON.stringify(a))}catch{toast("Could not save in this browser.")}};
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2300)}
 function findTool(id){return tools.find(t=>t[0]===id)}
 function closeSide(){document.body.classList.remove("sidebar-open");$("#sidebarToggle")?.setAttribute("aria-expanded","false")}
-function nav(p,c){$$(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.page===p||(c&&x.dataset.category===c)));$("#crumbCurrent").textContent=(c||p||"overview").toUpperCase()}
+function nav(p,c){$$(".nav-item").forEach(x=>{const active=Boolean(c?x.dataset.category===c:p&&x.dataset.page===p);x.classList.toggle("active",active);if(active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$("#crumbCurrent").textContent=(c||p||"overview").toUpperCase()}
 function card(t){
  const ready=!!t[6],kind=String(t[2]).toLowerCase().replace(/[^a-z0-9]+/g,"-");
  return '<button type="button" class="tool-card tool-card-'+kind+(ready?'':' coming-soon')+'" '+(ready?'data-tool-id="'+t[0]+'"':'disabled')+' aria-label="'+(ready?'Open ':'Unavailable: ')+E(t[1])+'"><div class="tool-card-head"><span class="tool-glyph">'+t[3]+'</span><span class="tool-open-mark">↗</span></div><div class="tool-card-copy"><span class="tool-card-category">'+E(t[2])+'</span><h3>'+E(t[1])+'</h3><p>'+E(t[4])+'</p></div><div class="tool-card-foot"><span class="tool-status '+(ready?'ready':'')+'">'+(ready?'● READY':'◌ IN BUILD')+'</span><span class="tool-card-action">'+(ready?'OPEN TOOL':'COMING SOON')+'</span></div></button>';
@@ -44,17 +52,18 @@ function catCard(c){
  const n=tools.filter(t=>t[2]===c[0]).length;
  return '<button type="button" class="workbench-card" data-category="'+E(c[0])+'"><span class="workbench-icon">'+c[2]+'</span><span class="workbench-copy"><strong>'+E(c[0])+'</strong><small>'+E(c[1])+'</small></span><span class="workbench-count">'+String(n).padStart(2,"0")+' <i>TOOLS</i></span><span class="workbench-arrow">↗</span></button>';
 }
-function recent(){const box=$("#recentWork");if(!box)return;const a=getSaved().slice(0,3);box.className=a.length?"saved-list":"recent-empty";box.innerHTML=a.length?a.map(x=>'<div class="saved-row"><div><strong>'+E(x.title)+'</strong><small>'+E(x.category)+' · '+E(x.date)+' · '+E(x.summary)+'</small></div><button data-open-saved="'+x.id+'">OPEN ↗</button></div>').join(""):'<span class="empty-mark">＋</span><div><strong>No saved calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div>'}
+function recent(){const box=$("#recentWork");if(!box)return;const a=getSaved().slice(0,3);box.className=a.length?"saved-list":"recent-empty";box.innerHTML=a.length?a.map(x=>'<div class="saved-row"><div><strong>'+E(x.title)+'</strong><small>'+E(x.category)+' · '+E(x.date)+' · '+E(x.summary)+'</small></div><button data-open-saved="'+E(x.id)+'">OPEN ↗</button></div>').join(""):'<span class="empty-mark">＋</span><div><strong>No saved calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div>'}
 function overview(){
  currentPage="overview";activeTool=null;
- const favourites=["cost-sheet","break-even","dcf","ratios"].map(findTool).filter(Boolean);
+ const favourites=["break-even","dcf","ratios","budget-actual","cost-sheet","chart-maker","npv-irr","depreciation"].map(findTool).filter(Boolean);
  main.innerHTML='<div class="dashboard-layout"><section class="dashboard-main">'+
-  '<header class="dashboard-heading"><div><div class="eyebrow"><span class="eyebrow-square"></span> FINCRAFT / FINANCIAL WORKSPACE</div><h1>Finance, with room<br><em>to think.</em></h1><p>An uncluttered workspace for accounting, costing, financial planning and valuation. Pick a tool, work through the numbers and keep moving.</p><div class="dashboard-heading-actions"><button type="button" class="button button-primary" data-page="tools">EXPLORE ALL TOOLS <span>↗</span></button><button type="button" class="button button-soft" data-tool-id="cost-sheet">OPEN COST SHEET <span>→</span></button></div></div></header>'+
-  '<section class="section-block quick-section"><div class="section-heading"><div><div class="eyebrow">A GOOD PLACE TO START</div><h2>Choose your next move.</h2></div><button type="button" class="text-button" data-page="tools">ALL 20 TOOLS <span>↗</span></button></div><div class="quick-grid">'+favourites.map(card).join("")+'</div></section>'+
-  '<section class="section-block category-section"><div class="section-heading"><div><div class="eyebrow">FIND YOUR WORKBENCH</div><h2>Browse by discipline.</h2></div><p class="section-note">Five focused spaces. One finance toolkit.</p></div><div class="workbench-grid">'+cats.map(catCard).join("")+'</div></section>'+
+  '<header class="dashboard-heading"><div><h1>Finance, with room<br><em>to think.</em></h1><p>An uncluttered workspace for accounting, costing, financial planning and valuation. Pick a tool, work through the numbers and keep moving.</p><div class="dashboard-heading-actions"><button type="button" class="button button-primary" data-page="tools">EXPLORE ALL TOOLS <span>↗</span></button><button type="button" class="button button-soft" data-tool-id="cost-sheet">OPEN COST SHEET <span>→</span></button></div></div></header>'+
+  '<section class="section-block quick-section"><div class="section-heading"><div><h2>Featured tools</h2></div><button type="button" class="text-button" data-page="tools">ALL '+tools.length+' TOOLS <span>↗</span></button></div><div class="quick-grid">'+favourites.map(card).join("")+'</div></section>'+
+  '<section class="section-block category-section"><div class="section-heading"><div><h2>Workspace categories</h2></div><p class="section-note">Five focused spaces. One finance toolkit.</p></div><div class="workbench-grid">'+cats.map(catCard).join("")+'</div></section>'+
+  '<section class="section-block recent-section"><div class="section-heading"><div><h2>Saved work</h2></div><button type="button" class="text-button" data-page="saved">VIEW ALL SAVED WORK <span>↗</span></button></div><div id="recentWork"></div></section>'+
  '</section></div>'+
- '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>20 TOOLS / 5 WORKBENCHES</span></footer>';
- nav("overview");
+ '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>'+tools.length+' TOOLS / '+cats.length+' WORKBENCHES</span></footer>';
+ nav("overview");recent();
 }
 function directory(cat="All",query=""){
  currentPage="tools";activeTool=null;categoryNow=cat;
