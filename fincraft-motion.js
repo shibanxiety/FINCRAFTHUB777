@@ -1,4 +1,4 @@
-import { animate } from "https://cdn.jsdelivr.net/npm/motion@12.23.24/+esm";
+/* Local Web Animations; no network dependency for core icons or motion. */
 
 const ICONS={
 target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
@@ -19,6 +19,7 @@ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4
 "file-chart-column":'<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 18v-1"/><path d="M12 18v-6"/><path d="M16 18v-3"/>',
 "calendar-days":'<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>',
 calculator:'<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>',
+chevron:'<path d="m9 18 6-6-6-6"/>',
 search:'<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
 database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>'
 };
@@ -27,55 +28,46 @@ const TOOLS={
 const CAT={Accounting:"landmark",Costing:"receipt-text","FP&A":"chart-no-axes-combined",Valuation:"scale","Data Studio":"database"};
 const PAGE={overview:"chart-no-axes-combined",tools:"calculator",saved:"wallet",calendar:"calendar-days"};
 const svg=(name,cls="")=>'<svg class="fch-lucide '+cls+'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.calculator)+'</svg>';
-const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const bound=new WeakSet();let lastView=null;
-const spring={type:"spring",stiffness:320,damping:28,mass:.8};
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+let lastView=null, queued=false;
+const svgIconFor=(selector,el,name,key)=>{
+ const mark=el.querySelector(selector);
+ if(mark&&mark.dataset.fchIcon!==key){
+  mark.innerHTML=svg(name);
+  mark.dataset.fchIcon=key;
+ }
+};
 function decorate(root){
- root.querySelectorAll("[data-tool-id]").forEach(el=>{
-  const id=el.dataset.toolId,meta=TOOLS[id];if(!meta)return;
-  const tone=meta[1];
-  el.classList.add("fch-tool-tone-"+tone);
-  const mark=el.querySelector(".tool-glyph,.rail-shortcut-icon");
-  if(mark&&mark.dataset.fchIcon!==id){mark.innerHTML=svg(meta[0]);mark.dataset.fchIcon=id;}
+ root.querySelectorAll(".tool-card[data-tool-id],.tool-card.coming-soon,.rail-shortcut[data-tool-id]").forEach(el=>{
+  const id=el.dataset.toolId||"unknown";
+  const fallback=Object.keys(CAT).find(name=>el.classList.contains("tool-card-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-")));
+  const meta=TOOLS[id]||[CAT[fallback]||"calculator","slate"];
+  el.classList.add("fch-tool-tone-"+meta[1]);
+  svgIconFor(".tool-glyph,.rail-shortcut-icon",el,meta[0],id+"-"+meta[0]);
+  svgIconFor(".tool-open-mark",el,"chevron","chevron");
  });
  root.querySelectorAll(".workbench-card[data-category]").forEach(el=>{
-  const name=el.dataset.category;if(!CAT[name])return;
-  const mark=el.querySelector(".workbench-icon");if(mark&&mark.dataset.fchIcon!==name){mark.innerHTML=svg(CAT[name]);mark.dataset.fchIcon=name;}
+  const name=el.dataset.category;
+  svgIconFor(".workbench-icon",el,CAT[name]||"calculator",name);
+  svgIconFor(".workbench-arrow",el,"chevron","chevron");
  });
  document.querySelectorAll(".sidebar .nav-item").forEach(el=>{
-  const mark=el.querySelector(".nav-icon");if(!mark)return;
   const name=el.dataset.category?CAT[el.dataset.category]:PAGE[el.dataset.page];
-  if(name&&mark.dataset.fchIcon!==name){mark.innerHTML=svg(name);mark.dataset.fchIcon=name;}
+  if(name)svgIconFor(".nav-icon",el,name,name);
  });
- root.querySelectorAll(".tool-card,.workbench-card,.rail-shortcut").forEach(bindMotion);
  const view=root.firstElementChild;
- if(view&&view!==lastView){lastView=view;if(!reduced)animate(view,{opacity:[0,1],y:[13,0]},{duration:.42,ease:[.2,.8,.2,1]});}
+ if(view&&view!==lastView){
+  lastView=view;
+  if(!reducedMotion.matches&&typeof view.animate==="function") {
+   view.animate([{opacity:.72,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
+     {duration:260,easing:"cubic-bezier(.2,.75,.25,1)"});
+  }
+ }
 }
-function reset(el){
- if(reduced)return;
- animate(el,{y:0,scale:1},{...spring});
- const mark=el.querySelector(".tool-glyph svg,.rail-shortcut-icon svg,.workbench-icon svg");
- if(mark)animate(mark,{y:0,rotate:0,scale:1},{...spring,stiffness:300});
+const root=document.getElementById("mainContent");
+if(root){
+ const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;decorate(root)})}};
+ new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
+ decorate(root);
 }
-function bindMotion(el){
- if(bound.has(el))return;bound.add(el);
- el.addEventListener("pointerenter",()=>{
-  if(reduced)return;
-  animate(el,{y:-2,scale:1.003},{...spring});
-  const mark=el.querySelector(".tool-glyph svg,.rail-shortcut-icon svg,.workbench-icon svg");
-  if(mark)animate(mark,{y:-2,rotate:[0,-2,0],scale:[1,1.04,1]},{...spring,stiffness:360});
- });
- el.addEventListener("pointerleave",()=>reset(el));
- el.addEventListener("focus",()=>{if(!reduced)animate(el,{y:-1,scale:1.002},{...spring})});
- el.addEventListener("blur",()=>reset(el));
- el.addEventListener("pointerdown",()=>{if(!reduced)animate(el,{scale:.992},{duration:.12})});
- el.addEventListener("pointerup",()=>{if(!reduced)animate(el,{scale:1.003},{...spring})});
-}
-const root=document.querySelector("#mainContent");
-if(root){new MutationObserver(()=>requestAnimationFrame(()=>decorate(root))).observe(root,{childList:true,subtree:true});decorate(root);}
-document.querySelectorAll(".sidebar .nav-item").forEach(el=>{
- if(bound.has(el))return;bound.add(el);
- el.addEventListener("pointerenter",()=>{if(!reduced)animate(el,{x:2},{duration:.2})});
- el.addEventListener("pointerleave",()=>{if(!reduced)animate(el,{x:0},{duration:.2})});
-});
 window.FCH_MOTION_READY=true;
