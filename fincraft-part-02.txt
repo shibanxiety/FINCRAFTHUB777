@@ -42,7 +42,7 @@ function shell(t,c){
  nav(null,t[2]);
  $("#toolForm").addEventListener("input",e=>{if(e?.target?.id!=="fchMethodMode")calculate()});
  $("#toolForm").addEventListener("change",e=>{if(e?.target?.id==="fchMethodMode"){const mode=e.target.value;const old=$('#toolForm [data-method-mode][aria-pressed="true"]')?.dataset.methodMode||"basic";e.target.value=old;switchMethod(t[0],mode);return}calculate()});
- $("#toolForm [data-method-mode]").forEach(btn=>btn.addEventListener("click",()=>switchMethod(t[0],btn.dataset.methodMode)));
+ $$("#toolForm [data-method-mode]").forEach(btn=>btn.addEventListener("click",()=>switchMethod(t[0],btn.dataset.methodMode)));
  $("#fchFormulaForTool").addEventListener("click",()=>openToolFormula(t));
  $("#runCalculation").addEventListener("click",()=>{calculate();toast("Calculation updated.")});
  $("#resetTool").addEventListener("click",()=>{const mode=$("#fchMethodMode")?.value||"basic";delete methodDrafts[mode];if(setMethodMode(t[0],mode,{remember:false,force:true})){calculate();toast("Sample inputs restored.")}else toast("Could not reset this method.")});
