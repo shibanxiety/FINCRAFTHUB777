@@ -8,49 +8,73 @@ if(!cfg||!window.supabase||typeof window.supabase.createClient!=="function"){
 }
 const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.fchSupabase=sb;
-const STORE="fch-saved-v1";
-let currentUser=null,authMode="login",countryOptions=[{id:"IN",name:"India"},{id:"US",name:"United States"},{id:"GB",name:"United Kingdom"},{id:"SG",name:"Singapore"},{id:"HK",name:"Hong Kong"},{id:"JP",name:"Japan"},{id:"NZ",name:"New Zealand"},{id:"PH",name:"Philippines"},{id:"ZA",name:"South Africa"},{id:"ID",name:"Indonesia"}],userInitTask=null,userInitUid=null,calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDate=isoDate(new Date()),publicEvents=[],personalEvents=[],countryCode="IN",calendarBusy=false,pendingDelete=null,calendarError="",publicError="",personalError="",calendarRequest=0,calendarStatusFilter="all",calendarTypeFilter="all",calendarLoadedAt=null,eventDraft=null,calendarMutation=false,authObserved=false;
+const LEGACY_STORE="fch-saved-v1",SCOPED_STORE="fch-saved-v2:";
+let currentUser=null,pendingSave=null,authMode="login",countryOptions=[{id:"IN",name:"India"},{id:"US",name:"United States"},{id:"GB",name:"United Kingdom"},{id:"SG",name:"Singapore"},{id:"HK",name:"Hong Kong"},{id:"JP",name:"Japan"},{id:"NZ",name:"New Zealand"},{id:"PH",name:"Philippines"},{id:"ZA",name:"South Africa"},{id:"ID",name:"Indonesia"}],userInitTask=null,userInitUid=null,calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDate=isoDate(new Date()),publicEvents=[],personalEvents=[],countryCode="IN",calendarBusy=false,pendingDelete=null,calendarError="",publicError="",personalError="",calendarRequest=0,calendarStatusFilter="all",calendarTypeFilter="all",calendarLoadedAt=null,eventDraft=null,calendarMutation=false,authObserved=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function isoDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
-function localRows(){try{return JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){return[]}}
-function setLocalRows(rows){try{localStorage.setItem(STORE,JSON.stringify(rows.slice(0,100)))}catch(e){console.warn("Could not update local saved-work cache",e)}}
-function accountMarkup(){if($("#fchAuthBackdrop"))return;const el=document.createElement("div");el.id="fchAuthBackdrop";el.className="fch-auth-backdrop fch-hidden";el.innerHTML='<section class="fch-auth-panel" role="dialog" aria-modal="true" aria-labelledby="fchAuthTitle"><button type="button" class="fch-auth-close" id="fchAuthClose" aria-label="Close">×</button><div class="fch-auth-kicker">FINCRAFTHUB / ACCOUNT</div><h2 class="fch-auth-title" id="fchAuthTitle">Your finance workspace.</h2><p class="fch-auth-copy" id="fchAuthCopy">Sign in to sync saved calculations and keep your calendar tools connected.</p><div class="fch-auth-tabs"><button type="button" data-auth-mode="login">SIGN IN</button><button type="button" data-auth-mode="signup">CREATE ACCOUNT</button></div><form id="fchAuthForm"><div class="fch-auth-field fch-hidden" id="fchNameField"><label for="fchFullName">FULL NAME</label><input id="fchFullName" autocomplete="name" maxlength="120"></div><div class="fch-auth-field"><label for="fchEmail">EMAIL ADDRESS</label><input id="fchEmail" type="email" autocomplete="email" required></div><div class="fch-auth-field" id="fchPasswordField"><label for="fchPassword">PASSWORD</label><input id="fchPassword" type="password" autocomplete="current-password" minlength="8"></div><button class="fch-auth-submit" id="fchAuthSubmit" type="submit">SIGN IN ↗</button></form><button type="button" class="fch-auth-magic" id="fchMagicLink">SEND A SECURE EMAIL SIGN-IN LINK</button><p class="fch-auth-message" id="fchAuthMessage" role="status"></p><p class="fch-auth-foot">Your account is shared with ReguCalendar through the existing Supabase identity. Saved finance work is private to your signed-in account.</p></section>';document.body.appendChild(el)}
+function scopeKey(uid=currentUser?.id||null){return SCOPED_STORE+(uid?"owner:"+encodeURIComponent(uid):"guest")}
+function localRows(uid=currentUser?.id||null){try{const rows=JSON.parse(localStorage.getItem(scopeKey(uid))||"[]");return Array.isArray(rows)?rows:[]}catch(e){return[]}}
+function setLocalRows(rows,uid=currentUser?.id||null){try{localStorage.setItem(scopeKey(uid),JSON.stringify(rows.slice(0,100)));return true}catch(e){console.warn("Could not update local saved-work cache",e);toastNotice("Could not update saved work on this device.");return false}}
+function legacyRaw(){try{return localStorage.getItem(LEGACY_STORE)}catch(e){return null}}
+function legacyArchiveAvailable(){const raw=legacyRaw();return !!raw&&raw.trim()!=="[]"&&raw.trim()!==""}
+function updateLegacyRecovery(){const old=$("#fchLegacyExport");if(old)old.classList.toggle("fch-hidden",!!currentUser||!legacyArchiveAvailable())}
+function exportLegacyArchive(){
+ // Prior versions did not tag the owner of unsynced results. Never read them into
+ // the current account or upload them. Offer a deliberate local recovery only while signed out.
+ const raw=legacyRaw();if(currentUser||!legacyArchiveAvailable()||!raw)return;
+ if(!window.confirm("Export this browser's old saved-work archive? It may contain calculations from a prior account. Only continue on your own trusted device. This creates a local file and does not upload anything."))return;
+ let ext="json";try{JSON.parse(raw)}catch(e){ext="txt"}
+ const url=URL.createObjectURL(new Blob([raw],{type:ext==="json"?"application/json":"text/plain"})),a=document.createElement("a");a.href=url;a.download="fincrafthub-legacy-device-archive."+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ toastNotice("Legacy history exported locally; it has not been uploaded.");
+}
+function accountMarkup(){if($("#fchAuthBackdrop"))return;const el=document.createElement("div");el.id="fchAuthBackdrop";el.className="fch-auth-backdrop fch-hidden";el.innerHTML='<section class="fch-auth-panel" role="dialog" aria-modal="true" aria-labelledby="fchAuthTitle"><button type="button" class="fch-auth-close" id="fchAuthClose" aria-label="Close">×</button><div class="fch-auth-kicker">FINCRAFTHUB / ACCOUNT</div><h2 class="fch-auth-title" id="fchAuthTitle">Your finance workspace.</h2><p class="fch-auth-copy" id="fchAuthCopy">Sign in to sync saved calculations and keep your calendar tools connected.</p><div class="fch-auth-tabs"><button type="button" data-auth-mode="login">SIGN IN</button><button type="button" data-auth-mode="signup">CREATE ACCOUNT</button></div><form id="fchAuthForm"><div class="fch-auth-field fch-hidden" id="fchNameField"><label for="fchFullName">FULL NAME</label><input id="fchFullName" autocomplete="name" maxlength="120"></div><div class="fch-auth-field"><label for="fchEmail">EMAIL ADDRESS</label><input id="fchEmail" type="email" autocomplete="email" required></div><div class="fch-auth-field" id="fchPasswordField"><label for="fchPassword">PASSWORD</label><input id="fchPassword" type="password" autocomplete="current-password" minlength="8"></div><button class="fch-auth-submit" id="fchAuthSubmit" type="submit">SIGN IN ↗</button></form><button type="button" class="fch-auth-magic" id="fchMagicLink">SEND A SECURE EMAIL SIGN-IN LINK</button><button type="button" class="fch-auth-magic fch-hidden" id="fchLegacyExport">EXPORT LEGACY DEVICE HISTORY (.JSON)</button><p class="fch-auth-message" id="fchAuthMessage" role="status"></p><p class="fch-auth-foot">Your account is shared with ReguCalendar through the existing Supabase identity. Account calculations sync only to your own account. Guest calculations and older device history are not uploaded automatically. Sign in before saving a calculation you want synced.</p></section>';document.body.appendChild(el)}
 function authMessage(msg,type){const n=$("#fchAuthMessage");if(n){n.textContent=msg||"";n.className="fch-auth-message"+(type?" "+type:"")}}
 function renderAuthMode(mode){authMode=mode==="signup"?"signup":"login";$("#fchAuthTitle").textContent=authMode==="signup"?"Create your workspace.":"Your finance workspace.";$("#fchAuthCopy").textContent=authMode==="signup"?"Use your existing email identity or create a new FincraftHub account.":"Sign in to sync saved calculations and keep your calendar tools connected.";$("#fchNameField").classList.toggle("fch-hidden",authMode!=="signup");$("#fchPasswordField").classList.remove("fch-hidden");$("#fchPassword").required=true;$("#fchPassword").autocomplete(authMode==="signup"?"new-password":"current-password");$("#fchAuthSubmit").textContent=authMode==="signup"?"CREATE ACCOUNT ↗":"SIGN IN ↗";document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.toggle("active",b.dataset.authMode===authMode));authMessage("")}
-function showAuth(mode){accountMarkup();$("#fchAuthForm").classList.remove("fch-hidden");document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";renderAuthMode(mode||"login");$("#fchAuthBackdrop").classList.remove("fch-hidden");setTimeout(()=>$("#fchEmail").focus(),50)}
+function showAuth(mode){accountMarkup();$("#fchAuthForm").classList.remove("fch-hidden");document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";renderAuthMode(mode||"login");updateLegacyRecovery();$("#fchAuthBackdrop").classList.remove("fch-hidden");setTimeout(()=>$("#fchEmail").focus(),50)}
 function hideAuth(){$("#fchAuthBackdrop")?.classList.add("fch-hidden")}
 function updateAccountButton(){const b=$("#accountButton");if(!b)return;if(currentUser){const label=(currentUser.email||"Account").split("@")[0];b.textContent=(label[0]||"U").toUpperCase();b.title=currentUser.email+" · Account settings";b.setAttribute("aria-label","Account: "+currentUser.email);b.dataset.signedIn="true"}else{b.textContent="S";b.title="Sign in to FincraftHub";b.setAttribute("aria-label","Sign in to FincraftHub");b.dataset.signedIn="false"}}
 function formSnapshot(){const out={};document.querySelectorAll("#toolForm input,#toolForm select,#toolForm textarea").forEach(el=>{if(el.id&&el.type!=="hidden")out[el.id]=el.value});return out}
 function outputSnapshot(){const n=$("#toolResults");return {text:n?(n.innerText||"").slice(0,12000):""}}
-function patchSavedRow(id,patch){const a=localRows(),i=a.findIndex(x=>x.id===id);if(i>=0){a[i]=Object.assign({},a[i],patch);setLocalRows(a)}}
+function patchSavedRow(id,patch,uid){const a=localRows(uid),i=a.findIndex(x=>x.id===id);if(i>=0){a[i]=Object.assign({},a[i],patch);setLocalRows(a,uid)}}
+const pendingCalculationInserts=new Map();
 async function insertCalculation(row,uid=currentUser?.id){
  if(!uid||currentUser?.id!==uid)return {error:new Error("Sign in to sync this result.")};
- const payload={user_id:uid,tool_id:row.toolId,title:row.title,category:row.category,summary:row.summary||"",input_data:row.inputData||{},output_data:row.outputData||{}};
- const {data,error}=await sb.from("fch_saved_calculations").insert(payload).select("id").single();
- if(!error&&data){if(currentUser?.id===uid)patchSavedRow(row.id,{cloudId:data.id});return {data}}
- return {error}
+ if(!localRows(uid).some(x=>x.id===row.id))return {error:new Error("Result is not in this account's saved-work scope.")};
+ const key=uid+":"+row.id;if(pendingCalculationInserts.has(key))return pendingCalculationInserts.get(key);
+ const task=(async()=>{
+  const payload={user_id:uid,tool_id:row.toolId,title:row.title,category:row.category,summary:row.summary||"",input_data:row.inputData||{},output_data:row.outputData||{}};
+  try{
+   const {data,error}=await sb.from("fch_saved_calculations").insert(payload).select("id").single();
+   if(!error&&data?.id){patchSavedRow(row.id,{cloudId:data.id},uid);return {data}}
+   return {error:error||new Error("Could not confirm saved result.")};
+  }catch(error){return {error}}
+ })().finally(()=>{pendingCalculationInserts.delete(key)});
+ pendingCalculationInserts.set(key,task);return task;
 }
 async function syncSaved(uid=currentUser?.id){
  if(!uid||currentUser?.id!==uid)return;
- let rows=localRows();
+ let rows=localRows(uid);
  for(const row of rows.filter(x=>!x.cloudId)){
   const res=await insertCalculation(row,uid);
   if(currentUser?.id!==uid)return;
   if(res.error)console.warn("A local saved item could not sync",res.error.message);
  }
- rows=localRows();
+ rows=localRows(uid);
+ const cloudSnapshot=new Set(rows.filter(x=>x.cloudId).map(x=>x.cloudId));
  const {data,error}=await sb.from("fch_saved_calculations").select("id,tool_id,title,category,summary,input_data,output_data,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100);
  if(currentUser?.id!==uid)return;
  if(error){console.warn("Cloud saved work could not load",error.message);return}
+ rows=localRows(uid);
  const localByCloud=new Map(rows.filter(x=>x.cloudId).map(x=>[x.cloudId,x]));
  const cloud=(data||[]).map(r=>{
   const old=localByCloud.get(r.id);
   return Object.assign({},old||{},{id:old?old.id:r.id,cloudId:r.id,toolId:r.tool_id,title:r.title,category:r.category,summary:r.summary,date:new Date(r.created_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}).toUpperCase(),inputData:r.input_data||{},outputData:r.output_data||{}});
  });
- const localOnly=rows.filter(x=>!x.cloudId);
+ const returned=new Set(cloud.map(x=>x.cloudId));
+ const localOnly=rows.filter(x=>!x.cloudId||(!returned.has(x.cloudId)&&!cloudSnapshot.has(x.cloudId)));
  const merged=cloud.concat(localOnly).slice(0,100);
- setLocalRows(merged);
+ setLocalRows(merged,uid);window.FCH_APP?.refreshSavedView?.();
 }
 async function savePreferences(){
  if(!currentUser)return;
@@ -343,6 +367,7 @@ function bindWorkspaceClicks(){
    document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));
    renderAuthMode(mode.dataset.authMode);return;
   }
+  if(e.target.closest("#fchLegacyExport")){exportLegacyArchive();return}
   if(e.target.closest("#fchMagicLink")){
    if(currentUser){sb.auth.signOut().then(({error})=>{if(error)authMessage(error.message,"error");else{hideAuth();toastNotice("Signed out.")}});return}
    const email=$("#fchEmail").value.trim();if(!email){authMessage("Enter your email address first.","error");return}
@@ -354,18 +379,19 @@ function bindWorkspaceClicks(){
   }
   if(e.target.closest("#fchSignInCalendar")){showAuth("login");return}
   if(e.target.closest("#saveResult")){
-   const rows=localRows();if(!rows.length)return;const row=rows[0];
-   const enriched=Object.assign({},row,{inputData:formSnapshot(),outputData:outputSnapshot()});
-   rows[0]=enriched;setLocalRows(rows);
-   if(currentUser){insertCalculation(enriched).then(r=>{if(r.error)toastNotice("Saved locally; cloud sync failed.");else toastNotice("Result saved to your FincraftHub account.")})}
-   else toastNotice("Result saved on this device. Sign in to sync it.");
+   const before=pendingSave;pendingSave=null;const uid=currentUser?.id||null;
+   const rows=localRows(uid);if(!before||before.uid!==uid||!rows.length||rows[0].id===before.id)return;
+   const row=rows[0],enriched=Object.assign({},row,{inputData:formSnapshot(),outputData:outputSnapshot()});
+   rows[0]=enriched;setLocalRows(rows,uid);
+   if(uid){insertCalculation(enriched,uid).then(r=>{if(currentUser?.id!==uid)return;if(r.error)toastNotice("Saved locally in your account's device workspace; cloud sync failed.");else toastNotice("Result saved to your FincraftHub account.")})}
+   else toastNotice("Saved to the guest workspace on this device. Guest history is not uploaded on sign-in.");
    return;
   }
   const del=e.target.closest("[data-delete-saved]");
   if(del){
    const target=pendingDelete;pendingDelete=null;
-   if(target&&target.cloudId&&currentUser){
-    sb.from("fch_saved_calculations").delete().eq("id",target.cloudId).eq("user_id",currentUser.id)
+   if(target&&target.uid===currentUser?.id&&target.cloudId){
+    sb.from("fch_saved_calculations").delete().eq("id",target.cloudId).eq("user_id",target.uid)
      .then(({error})=>{if(error)toastNotice("Local item deleted; cloud delete failed.")});
    }
    return;
@@ -374,27 +400,28 @@ function bindWorkspaceClicks(){
  });
  document.addEventListener("click",e=>{
   const open=e.target.closest("[data-open-saved]");if(!open)return;
-  const row=localRows().find(x=>x.id===open.dataset.openSaved);if(!row||!row.inputData)return;
+  const uid=currentUser?.id||null,row=localRows(uid).find(x=>x.id===open.dataset.openSaved);if(!row||!row.inputData)return;
   setTimeout(()=>{
+   if(uid!==(currentUser?.id||null))return;
    Object.entries(row.inputData).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value});
    $("#toolForm")?.dispatchEvent(new Event("input",{bubbles:true}));
   },0);
  });
 }
-function capturePendingDelete(e){const b=e.target.closest("[data-delete-saved]");if(b){pendingDelete=localRows().find(x=>x.id===b.dataset.deleteSaved)||null}}
+function capturePendingSave(e){const b=e.target.closest("#saveResult");if(b){const uid=currentUser?.id||null;pendingSave={uid,id:localRows(uid)[0]?.id||null}}}
+function capturePendingDelete(e){const b=e.target.closest("[data-delete-saved]");if(b){const uid=currentUser?.id||null,row=localRows(uid).find(x=>x.id===b.dataset.deleteSaved);pendingDelete=row?Object.assign({},row,{uid}):null}}
 function capturePendingRestore(e){const b=e.target.closest("[data-open-saved]");if(b){window.__fchPendingRestore=localRows().find(x=>x.id===b.dataset.openSaved)||null}}
-bindAuth();
-document.addEventListener("click",capturePendingDelete,true);
-document.addEventListener("click",capturePendingRestore,true);
-bindWorkspaceClicks();
 function acceptSession(session,{initial=false}={}){
  const next=session?.user||null,oldId=currentUser?.id||null,newId=next?.id||null;
  currentUser=next;updateAccountButton();
  if(initial||oldId!==newId){
   // Invalidate old calendar requests and clear private cache before the next identity can render.
-  calendarRequest++;personalEvents=[];publicEvents=[];calendarBusy=false;calendarMutation=false;eventDraft=null;
-  setLocalRows(localRows().filter(x=>!x.cloudId));
+  calendarRequest++;personalEvents=[];publicEvents=[];calendarBusy=false;calendarMutation=false;eventDraft=null;pendingSave=null;pendingDelete=null;window.__fchPendingRestore=null;
+  updateLegacyRecovery();
+  // Keep per-owner/guest storage intact. Clear private screen content on a signed-in identity change.
   if(calendarVisible()){calendarBusy=true;renderCalendar()}
+  else if(oldId&&oldId!==newId)window.FCH_APP?.openPage?.("overview");
+  else window.FCH_APP?.refreshSavedView?.()
   setTimeout(()=>{
    if(newId!==(currentUser?.id||null))return;
    if(calendarVisible())loadCalendarData().catch(err=>console.warn("Calendar refresh failed",err));
@@ -402,11 +429,16 @@ function acceptSession(session,{initial=false}={}){
   },0);
  }
 }
+bindAuth();
+document.addEventListener("click",capturePendingSave,true);
+document.addEventListener("click",capturePendingDelete,true);
+document.addEventListener("click",capturePendingRestore,true);
+bindWorkspaceClicks();
 sb.auth.onAuthStateChange((event,session)=>{
  // The callback is synchronous; defer calls that use the Supabase client until after auth releases its lock.
  const initial=!authObserved;
  authObserved=true;acceptSession(session,{initial});
 });
 sb.auth.getSession().then(({data,error})=>{if(error)console.warn("Supabase session could not load",error.message);if(!authObserved){authObserved=true;acceptSession(data?.session||null,{initial:true})}});
-window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb};
+window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb,getLocalSaved:()=>localRows(),setLocalSaved:rows=>setLocalRows(rows)};
 })();
