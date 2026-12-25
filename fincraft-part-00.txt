@@ -25,16 +25,18 @@ const tools=[
 ["labour-variance","Labour Variance","Costing","⌗","Calculate labour cost, rate and efficiency variances.","LABOUR · EFFICIENCY",1,0],
 ["mis","MIS Report Builder","FP&A","↗","Assemble financial KPIs and management commentary into a reporting pack.","MANAGEMENT REPORT",1,0]
 ];
-tools.push(...(window.FCH_EXPANSION?.tools??[]));
+const toolModules=[window.FCH_EXPANSION,window.FCH_DEMAND,window.FCH_FORMULA].filter(Boolean);
+for(const mod of toolModules)for(const t of mod.tools??[])if(!tools.some(x=>x[0]===t[0]))tools.push(t);
 const cats=[["Accounting","Statements, ratios, tax and financial reporting.","▤"],["Costing","Cost sheets, contribution and standard costing.","⌗"],["FP&A","Budgets, forecasts, variance and management reporting.","↗"],["Valuation","DCF, cost of capital and investment appraisal.","◈"],["Data Studio","Charts, tables and financial data analysis.","▥"]];
 const F=(n,d=2)=>Number.isFinite(n)?new Intl.NumberFormat("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n):"—";
 const M=n=>Number.isFinite(n)?"₹"+F(n):"—";
 const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const V=(id,d=0)=>{const e=$("#"+id);if(!e)return d;const n=Number(e.value);return Number.isFinite(n)?n:d};
 // Extension tools use the existing workbench shell while retaining the original dispatcher for all other tools.
-const baseToolConfig=cfg, baseToolCalculate=calculate;
-cfg=id=>window.FCH_EXPANSION?.config(id,{field,section})??baseToolConfig(id);
-calculate=()=>{if(!window.FCH_EXPANSION?.run(activeTool,{results,metric,F,M,$}))baseToolCalculate()};
+const baseToolConfig=cfg,baseToolCalculate=calculate,baseRenderTool=renderTool;
+cfg=id=>{for(const mod of toolModules){const c=mod.config?.(id,{field,section});if(c)return c;}return baseToolConfig(id)};
+calculate=()=>{for(const mod of toolModules)if(mod.run?.(activeTool,{results,metric,F,M,$,download}))return;baseToolCalculate()};
+renderTool=id=>{const standalone=toolModules.find(mod=>typeof mod.open==="function"&&mod.tools?.some(t=>t[0]===id));if(standalone){const t=findTool(id);closeSide();activeTool=null;currentPage="tool";nav(null,t[2]);standalone.open(id);return}baseRenderTool(id)};
 for(const item of $$(".category-nav [data-category]")){
  const badge=item.querySelector("b");if(badge)badge.textContent=String(tools.filter(t=>t[2]===item.dataset.category).length).padStart(2,"0");
 }
