@@ -34,8 +34,6 @@ function renderAuthMode(mode){authMode=mode==="signup"?"signup":"login";$("#fchA
 function showAuth(mode){accountMarkup();$("#fchAuthForm").classList.remove("fch-hidden");document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";renderAuthMode(mode||"login");updateLegacyRecovery();$("#fchAuthBackdrop").classList.remove("fch-hidden");setTimeout(()=>$("#fchEmail").focus(),50)}
 function hideAuth(){$("#fchAuthBackdrop")?.classList.add("fch-hidden")}
 function updateAccountButton(){const b=$("#accountButton");if(!b)return;if(currentUser){const label=(currentUser.email||"Account").split("@")[0];b.textContent=(label[0]||"U").toUpperCase();b.title=currentUser.email+" · Account settings";b.setAttribute("aria-label","Account: "+currentUser.email);b.dataset.signedIn="true"}else{b.textContent="S";b.title="Sign in to FincraftHub";b.setAttribute("aria-label","Sign in to FincraftHub");b.dataset.signedIn="false"}}
-function formSnapshot(){const out={};document.querySelectorAll("#toolForm input,#toolForm select,#toolForm textarea").forEach(el=>{if(el.id&&el.type!=="hidden")out[el.id]=el.value});return out}
-function outputSnapshot(){const n=$("#toolResults");return {text:n?(n.innerText||"").slice(0,12000):""}}
 function patchSavedRow(id,patch,uid){const a=localRows(uid),i=a.findIndex(x=>x.id===id);if(i>=0){a[i]=Object.assign({},a[i],patch);setLocalRows(a,uid)}}
 const pendingCalculationInserts=new Map();
 async function insertCalculation(row,uid=currentUser?.id){
@@ -381,9 +379,8 @@ function bindWorkspaceClicks(){
   if(e.target.closest("#saveResult")){
    const before=pendingSave;pendingSave=null;const uid=currentUser?.id||null;
    const rows=localRows(uid);if(!before||before.uid!==uid||!rows.length||rows[0].id===before.id)return;
-   const row=rows[0],enriched=Object.assign({},row,{inputData:formSnapshot(),outputData:outputSnapshot()});
-   rows[0]=enriched;setLocalRows(rows,uid);
-   if(uid){insertCalculation(enriched,uid).then(r=>{if(currentUser?.id!==uid)return;if(r.error)toastNotice("Saved locally in your account's device workspace; cloud sync failed.");else toastNotice("Result saved to your FincraftHub account.")})}
+   const row=rows[0];
+   if(uid){insertCalculation(row,uid).then(r=>{if(currentUser?.id!==uid)return;if(r.error)toastNotice("Saved locally in your account's device workspace; cloud sync failed.");else toastNotice("Result saved to your FincraftHub account.")})}
    else toastNotice("Saved to the guest workspace on this device. Guest history is not uploaded on sign-in.");
    return;
   }
@@ -398,25 +395,16 @@ function bindWorkspaceClicks(){
   }
   if(e.target.closest("#themeToggle")){savePreferences();return}
  });
- document.addEventListener("click",e=>{
-  const open=e.target.closest("[data-open-saved]");if(!open)return;
-  const uid=currentUser?.id||null,row=localRows(uid).find(x=>x.id===open.dataset.openSaved);if(!row||!row.inputData)return;
-  setTimeout(()=>{
-   if(uid!==(currentUser?.id||null))return;
-   Object.entries(row.inputData).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value});
-   $("#toolForm")?.dispatchEvent(new Event("input",{bubbles:true}));
-  },0);
- });
+
 }
 function capturePendingSave(e){const b=e.target.closest("#saveResult");if(b){const uid=currentUser?.id||null;pendingSave={uid,id:localRows(uid)[0]?.id||null}}}
 function capturePendingDelete(e){const b=e.target.closest("[data-delete-saved]");if(b){const uid=currentUser?.id||null,row=localRows(uid).find(x=>x.id===b.dataset.deleteSaved);pendingDelete=row?Object.assign({},row,{uid}):null}}
-function capturePendingRestore(e){const b=e.target.closest("[data-open-saved]");if(b){window.__fchPendingRestore=localRows().find(x=>x.id===b.dataset.openSaved)||null}}
 function acceptSession(session,{initial=false}={}){
  const next=session?.user||null,oldId=currentUser?.id||null,newId=next?.id||null;
  currentUser=next;updateAccountButton();
  if(initial||oldId!==newId){
   // Invalidate old calendar requests and clear private cache before the next identity can render.
-  calendarRequest++;personalEvents=[];publicEvents=[];calendarBusy=false;calendarMutation=false;eventDraft=null;pendingSave=null;pendingDelete=null;window.__fchPendingRestore=null;
+  calendarRequest++;personalEvents=[];publicEvents=[];calendarBusy=false;calendarMutation=false;eventDraft=null;pendingSave=null;pendingDelete=null;
   updateLegacyRecovery();
   // Keep per-owner/guest storage intact. Clear private screen content on a signed-in identity change.
   if(calendarVisible()){calendarBusy=true;renderCalendar()}
@@ -432,7 +420,6 @@ function acceptSession(session,{initial=false}={}){
 bindAuth();
 document.addEventListener("click",capturePendingSave,true);
 document.addEventListener("click",capturePendingDelete,true);
-document.addEventListener("click",capturePendingRestore,true);
 bindWorkspaceClicks();
 sb.auth.onAuthStateChange((event,session)=>{
  // The callback is synchronous; defer calls that use the Supabase client until after auth releases its lock.

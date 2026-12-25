@@ -18,7 +18,30 @@ function mis(){
 
 function validateNumericalInputs(){const empty=$$("#toolForm input[type='number']").find(e=>!(activeTool==="depreciation"&&e.id==="wdvRate"&&$("#depMethod").value==="slm")&&(e.value.trim()===""||!Number.isFinite(Number(e.value))||e.validity?.badInput));if(!empty)return true;const label=empty.labels?.[0]?.textContent||empty.id;results([metric("Input required","—")],"Enter a valid finite number for "+E(label)+". Zero is accepted where the calculator permits it.","CHECK INPUTS");return false}
 function calculate(){if(!activeTool||!validateNumericalInputs())return;const map={"break-even":be,dcf:dcf,ratios:ratios,"cost-sheet":cost,"budget-actual":budget,"npv-irr":npv,depreciation:dep,emi:emi,"material-variance":mat,forecast:forecast,wacc:wacc,"chart-maker":chart,"three-statement":threeStatement,"working-capital":workingCapital,scenario:scenario,comps:comps,gst:gst,inventory:inventory,"labour-variance":labour,mis:mis};(map[activeTool]||function(){})()}
-function saveResult(){if(!activeTool||$("#saveResult")?.disabled)return;const t=findTool(activeTool),first=$("#toolResults .result-metric strong")?.textContent||"Saved output",summary=$("#toolResults .result-note")?.textContent?.slice(0,90)||"Calculation snapshot",a=getSaved();a.unshift({id:Date.now().toString(36),toolId:activeTool,title:t[1],category:t[2],date:T(),summary:first+" · "+summary.slice(0,55)});if(setSaved(a.slice(0,50)))toast("Result saved in this browser.")}
+// Capture only calculator form controls, never account fields or result markup.
+function snapshotControls(){return $$("#toolForm input,#toolForm select,#toolForm textarea").filter(el=>el.id&&!["hidden","file","password","checkbox","radio","button","submit","reset"].includes(el.type))}
+function captureInputData(){return Object.fromEntries(snapshotControls().map(el=>[el.id,el.value]))}
+function captureOutputData(){return {text:($("#toolResults")?.innerText||$("#toolResults")?.textContent||"").slice(0,12000)}}
+function restoreSavedInputs(data){
+ const controls=snapshotControls();
+ if(!data||typeof data!=="object"||Array.isArray(data)||!controls.length||Object.keys(data).length!==controls.length)return false;
+ // Require a complete snapshot for this tool version; unknown or missing keys never act on the document.
+ if(!controls.every(el=>Object.prototype.hasOwnProperty.call(data,el.id)&&typeof data[el.id]==="string"&&(el.type!=="number"||data[el.id]===""||Number.isFinite(Number(data[el.id])))&&(el.tagName!=="SELECT"||Array.from(el.options).some(o=>o.value===data[el.id]))))return false;
+ const previous=controls.map(el=>el.value);
+ controls.forEach(el=>{el.value=data[el.id]});
+ // Browser value sanitization can reject malformed numeric inputs or select values.
+ if(!controls.every(el=>el.value===data[el.id])){controls.forEach((el,i)=>{el.value=previous[i]});return false}
+ return true;
+}
+function openSavedResult(row){
+ if(!findTool(row.toolId)){toast("This saved calculator is no longer available.");return}
+ renderTool(row.toolId);
+ if(activeTool!==row.toolId||currentPage!=="tool")return;
+ if(!restoreSavedInputs(row.inputData)){toast("Saved inputs are unavailable or outdated. Sample inputs shown.");return}
+ calculate();
+ toast($("#saveResult")?.disabled?"Saved inputs restored; check the current calculation.":"Saved inputs restored and recalculated.");
+}
+function saveResult(){if(!activeTool||$("#saveResult")?.disabled)return;calculate();if($("#saveResult")?.disabled)return;const t=findTool(activeTool),first=$("#toolResults .result-metric strong")?.textContent||"Saved output",summary=$("#toolResults .result-note")?.textContent?.slice(0,90)||"Calculation snapshot",a=getSaved();a.unshift({id:Date.now().toString(36),toolId:activeTool,title:t[1],category:t[2],date:T(),summary:first+" · "+summary.slice(0,55),inputData:captureInputData(),outputData:captureOutputData()});if(setSaved(a.slice(0,50)))toast("Result saved in this browser.")}
 function renderTool(id){const t=findTool(id);if(!t)return;if(!t[6]){toast("This tool is in the build queue.");return}const c=cfg(id);if(!c)return;closeSide();shell(t,c)}
 function openPage(p){closeSide();if(p==="overview")overview();if(p==="tools")directory();if(p==="saved")savedPage()}
 function exportSaved(){download("fincrafthub-saved-work.json",JSON.stringify(getSaved(),null,2),"application/json")}
@@ -29,7 +52,7 @@ document.addEventListener("click",e=>{
  const f=e.target.closest("[data-filter]");if(f){directory(f.dataset.filter,$("#directorySearch")?.value||"");return}
  const t=e.target.closest("[data-tool-id]");if(t){e.preventDefault();renderTool(t.dataset.toolId);return}
  if(e.target.closest("[data-back]")){directory();return}
- const o=e.target.closest("[data-open-saved]");if(o){const x=getSaved().find(y=>y.id===o.dataset.openSaved);if(x)renderTool(x.toolId);return}
+ const o=e.target.closest("[data-open-saved]");if(o){const x=getSaved().find(y=>y.id===o.dataset.openSaved);if(x)openSavedResult(x);return}
  const d=e.target.closest("[data-delete-saved]");if(d){if(setSaved(getSaved().filter(x=>x.id!==d.dataset.deleteSaved))){savedPage();toast("Saved item deleted.")}return}
  if(e.target.closest("#exportSaved")){exportSaved();return}
  if(e.target.closest("#sidebarToggle")){document.body.classList.toggle("sidebar-open");$("#sidebarToggle").setAttribute("aria-expanded",document.body.classList.contains("sidebar-open"));return}

@@ -87,7 +87,7 @@ async function runTests(source,primitives={}){
 
   // Account-local saved results: legacy untagged cache is preserved and never imported;
   // guest data is not auto-synced, and delayed writes stay in the original owner scope.
-  const row=id=>({id,toolId:"test",title:"Private "+id,category:"Accounting"});
+  const row=id=>({id,toolId:"test",title:"Private "+id,category:"Accounting",inputData:{amount:"123.45"},outputData:{text:"Output 123.45"}});
   const legacy=JSON.stringify([row("legacy")]);
   localStorage.setItem("fch-saved-v1",legacy);
   api.setState({user:null});api.setLocalRows([row("guest")]);
@@ -101,6 +101,7 @@ async function runTests(source,primitives={}){
   const logStart=queryLog.length;await api.syncSaved("owner-B");
   const writes=queryLog.slice(logStart).filter(x=>x.insert);
   check("sync only uploads active owner and never guest or legacy archive",writes.length===1&&writes[0].insert.user_id==="owner-B"&&writes[0].insert.title==="Private owner-b");
+  check("sync preserves the exact saved input and output snapshot payload",writes[0].insert.input_data.amount==="123.45"&&writes[0].insert.output_data.text==="Output 123.45");
   check("guest and legacy archives unchanged after authenticated sync",api.localRows(null).map(x=>x.id).join(",")==="guest"&&api.legacyRaw()===legacy);
   check("owner A was untouched by owner B sync",api.localRows("owner-A").map(x=>x.id).join(",")==="owner-a");
   const downloadsBefore=downloads.length;api.exportLegacyArchive();check("legacy export is blocked while signed in",downloads.length===downloadsBefore);
