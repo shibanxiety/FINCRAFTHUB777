@@ -102,12 +102,13 @@ function integrationSuite(a,source,execute) {
   execute(source,{document,window,localStorage,setTimeout:()=>0,clearTimeout:()=>{}});
   const app=window.FCH_APP;
   eq(window.FCH_APP_READY,true);ok(app&&typeof app.calculate==="function");
-  ok(main.innerHTML.includes("ALL 25 TOOLS"));ok(main.innerHTML.includes("25 TOOLS / 5 WORKBENCHES"));ok(dom.recentWork.innerHTML.includes("No saved calculations yet."));
-  eq(navs.find(x=>x.dataset.category==="Accounting").badge.textContent,"09");
+  const extra=[window.FCH_DEMAND,window.FCH_FORMULA].flatMap(m=>m?.tools||[]),total=25+extra.length,accounting=9+extra.filter(t=>t[2]==="Accounting").length;
+  ok(main.innerHTML.includes("ALL "+total+" TOOLS"));ok(main.innerHTML.includes(total+" TOOLS / 5 WORKBENCHES"));ok(dom.recentWork.innerHTML.includes("No saved calculations yet."));
+  eq(navs.find(x=>x.dataset.category==="Accounting").badge.textContent,String(accounting).padStart(2,"0"));
   eq(navs.find(x=>x.dataset.category==="Costing").badge.textContent,"05");
   eq(navs.find(x=>x.dataset.category==="Valuation").badge.textContent,"05");
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),"page");
-  app.openPage("tools"); ok(main.innerHTML.includes("25 TOTAL MODULES")); ok(main.innerHTML.includes("25 RESULTS"));
+  app.openPage("tools"); ok(main.innerHTML.includes(total+" TOTAL MODULES")); ok(main.innerHTML.includes(total+" RESULTS"));
   for(const id of ["bank-reconciliation","dupont-roe","cagr","eoq","cash-flow-indirect"]){ok(main.innerHTML.includes('data-tool-id="'+id+'"'),"Missing card "+id)}
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),null);
   eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),"page");
@@ -119,7 +120,7 @@ function integrationSuite(a,source,execute) {
   // Real category click handler delegates to the correct filtered directory.
   const clickData=(selector,dataset)=>docEvents.click({preventDefault(){},target:{id:"",closest:s=>s===selector?{dataset}:null}});
   clickData("[data-category]",{category:"Accounting"});
-  ok(main.innerHTML.includes("9 RESULTS"));
+  ok(main.innerHTML.includes(accounting+" RESULTS"));
   ok(main.innerHTML.includes('data-tool-id="bank-reconciliation"'));
   ok(!main.innerHTML.includes('data-tool-id="eoq"'));
   eq(navs.find(x=>x.dataset.category==="Accounting").getAttribute("aria-current"),"page");eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),null);
@@ -148,6 +149,11 @@ function integrationSuite(a,source,execute) {
   app.openPage("saved");clickData("[data-open-saved]",{openSaved:chartSaved.id});eq(dom.chartTitle.value,"Test custom chart");eq(dom.chartData.value,"Alpha,5\nBeta,7");eq(dom.chartType.value,"line");ok(dom.toolResults.innerHTML.includes("chart-line-path"));
   store.set("fch-saved-v2:guest",JSON.stringify(saved));
   for(const [id,expected] of [["dupont-roe","24.00%"],["cagr","10.00%"],["eoq","1,000.00"],["cash-flow-indirect","2,89,000.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing result: "+id+" "+dom.toolResults.innerHTML)}
+  // Demand-led tools run through the very same dispatcher and form shell.
+  if(window.FCH_DEMAND){
+    for(const [id,expected] of [["invoice-aging","13,000.00"],["csv-exception-review","Duplicate references"],["prepaid-rollforward","1,000.00"],["cash-forecast-13","500.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing demand tool result "+id);}
+    app.renderTool("invoice-aging");dom.daRows.value="A,X,2026-12-30,42.00";app.calculate();ok(dom.toolResults.innerHTML.includes("42.00"));dom.daRows.value="A,X,2026-02-30,42.00";app.calculate();ok(dom.toolResults.innerHTML.includes("CHECK INPUTS"));
+  }
   // Verify isolation across guest, legacy and two independently scoped accounts.
   eq(store.get("fch-saved-v1"),legacy);
   const guestRaw=store.get("fch-saved-v2:guest");
