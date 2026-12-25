@@ -109,6 +109,8 @@ function integrationSuite(a,source,execute) {
   eq(navs.find(x=>x.dataset.category==="Valuation").badge.textContent,"05");
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),"page");
   app.openPage("tools"); ok(main.innerHTML.includes(total+" TOTAL MODULES")); ok(main.innerHTML.includes(total+" RESULTS"));
+  if(window.FCH_ADVANCED){ok(main.innerHTML.includes("BASIC + ADVANCED"));}
+  if(window.FCH_FORMULA){ok(main.innerHTML.includes('data-tool-id="custom-formula"'));ok(main.innerHTML.includes("SIGN-IN REQUIRED"));}
   for(const id of ["bank-reconciliation","dupont-roe","cagr","eoq","cash-flow-indirect"]){ok(main.innerHTML.includes('data-tool-id="'+id+'"'),"Missing card "+id)}
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),null);
   eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),"page");
@@ -125,7 +127,7 @@ function integrationSuite(a,source,execute) {
   ok(!main.innerHTML.includes('data-tool-id="eoq"'));
   eq(navs.find(x=>x.dataset.category==="Accounting").getAttribute("aria-current"),"page");eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),null);
   // Old tool dispatch continues to render and calculate.
-  app.renderTool("break-even");ok(dom.toolResults.innerHTML.includes("Break-even quantity"));
+  app.renderTool("break-even");ok(dom.toolResults.innerHTML.includes("Break-even quantity"));if(window.FCH_ADVANCED){eq(dom.fchMethodMode.value,"basic");ok(main.innerHTML.includes("Calculation method"));}
   // New tool dispatch, live input updates, bad input, reset and save/reopen.
   app.renderTool("bank-reconciliation");
   ok(dom.toolResults.innerHTML.includes("RECONCILED"));ok(dom.toolResults.innerHTML.includes("10,500.00"));
