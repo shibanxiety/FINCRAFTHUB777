@@ -183,9 +183,9 @@
       draft=blank();renderEditor();await loadSaved(t,currentView);
     }
     function open(){source=null;mount()}
-    function openFromTool(toolId,title){
+    function openFromTool(toolId,title,currency){
       if(typeof toolId!=="string"||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(toolId)||toolId===ID){open();return}
-      source={id:toolId,title:typeof title==="string"&&title.trim()?title.trim().slice(0,120):"Finance tool"};
+      source={id:toolId,currency:w.FCH_CURRENCY?.valid(currency)?currency:"INR",title:typeof title==="string"&&title.trim()?title.trim().slice(0,120):"Finance tool"};
       mount();
     }
     function mount(){
@@ -240,7 +240,7 @@
         '<div class="formula-saved-head"><h2>My formulas</h2><button type="button" class="formula-reload">Refresh</button></div><div class="formula-saved-list" aria-live="polite"><p class="formula-subtle">Loading your formulas…</p></div></aside></div>';
       wireContext();q("#formula-name").value=draft.name;q("#formula-expression").value=draft.expression;q("#formula-unit").value=draft.unit;
       const related=source&&starters.get(source.id), options=related?[related,...examples.filter(e=>e[0]!==related[0])]:examples;
-      for(const [label,expression,unit] of options){
+      for(const [label,expression,baseUnit] of options){const unit=baseUnit==="₹"&&source?.currency&&source.currency!=="INR"?source.currency:baseUnit;
         const b=el("button","formula-example",related&&label===related[0]?"Related starter: "+label:label);b.type="button";q(".formula-example-buttons").appendChild(b);
         b.addEventListener("click",()=>action(async()=>{draft={name:label,expression,unit,values:Object.create(null)};q("#formula-name").value=label;q("#formula-expression").value=expression;q("#formula-unit").value=unit;prepare()}));
       }

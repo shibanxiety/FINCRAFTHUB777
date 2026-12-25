@@ -21,7 +21,7 @@ function calculate(){if(!activeTool||!validateNumericalInputs())return;const map
 // Capture only calculator form controls, never account fields or result markup.
 function snapshotControls(){return $$("#toolForm input,#toolForm select,#toolForm textarea").filter(el=>el.id&&!["hidden","file","password","checkbox","radio","button","submit","reset"].includes(el.type))}
 function captureInputData(){return Object.fromEntries(snapshotControls().map(el=>[el.id,el.value]))}
-function captureOutputData(){return {text:($("#toolResults")?.innerText||$("#toolResults")?.textContent||"").slice(0,12000)}}
+function captureOutputData(){return {text:($("#toolResults")?.innerText||$("#toolResults")?.textContent||"").slice(0,12000),currency:currencyCode(),unit:activeTool==="chart-maker"&&!moneyChart()?"numeric":"currency"}}
 function applyInputValues(data){
  const controls=snapshotControls();
  if(!data||typeof data!=="object"||Array.isArray(data)||!controls.length||Object.keys(data).length!==controls.length)return false;
@@ -36,7 +36,7 @@ function restoreSavedInputs(data){
  const select=$("#fchMethodMode");
  if(!select)return applyInputValues(data);
  const previous=captureInputData(),previousMode=select.value;
- const mode=data.fchMethodMode??"basic";
+ const mode=data.fchMethodMode??"basic";if(activeTool==="chart-maker"){const chartKey=mode==="advanced"?"xchartunit":"chartUnit";if(!Object.prototype.hasOwnProperty.call(data,chartKey)&&$("#fchMethodMode"))data={...data,[chartKey]:"number"};}
  if(!["basic","advanced"].includes(mode)||!setMethodMode(activeTool,mode,{remember:false,force:true}))return false;
  const accepted=applyInputValues({...data,fchMethodMode:mode});
  if(!accepted){
@@ -46,7 +46,7 @@ function restoreSavedInputs(data){
 }
 function openSavedResult(row){
  if(!findTool(row.toolId)){toast("This saved calculator is no longer available.");return}
- renderTool(row.toolId);
+ renderTool(row.toolId,currencyAPI?.savedCode(row)||"INR");
  if(activeTool!==row.toolId||currentPage!=="tool")return;
  if(!restoreSavedInputs(row.inputData)){toast("Saved inputs are unavailable or outdated. Sample inputs shown.");return}
  calculate();
@@ -73,5 +73,5 @@ $("#globalSearch").addEventListener("input",e=>directory("All",e.target.value));
 $("#globalSearch").addEventListener("focus",()=>{if(currentPage!=="tools")directory("All",$("#globalSearch").value)});
 $("#globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();directory("All",e.target.value)}});
 window.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#globalSearch").focus()}if(e.key==="Escape")closeSide()});
-initTheme();overview();window.FCH_APP_READY=true;window.FCH_APP={openPage:openPage,renderTool:renderTool,calculate:calculate,refreshSavedView:()=>{if(currentPage==="saved"&&$("#exportSaved"))savedPage();else if(currentPage==="overview"&&$("#recentWork"))recent()},version:"2026.12-liquid"};
+initTheme();initCurrency();overview();window.FCH_APP_READY=true;window.FCH_APP={openPage:openPage,renderTool:renderTool,calculate:calculate,leaveCalculator:()=>{activeTool=null;currentPage="calendar";currencyState?.enter(null);updateCurrencyUI()},refreshSavedView:()=>{if(currentPage==="saved"&&$("#exportSaved"))savedPage();else if(currentPage==="overview"&&$("#recentWork"))recent()},version:"2026.12-liquid"};
 })();
