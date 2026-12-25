@@ -359,3 +359,27 @@ body.sidebar-collapsed #sidebarToggle{transform:none!important}
 @media(prefers-reduced-motion:reduce){
  .sidebar,.main-column,.tool-card,.workbench-card,.tool-glyph,.tool-open-mark,.icon-button{transition:none!important;animation:none!important}
 }
+
+/* Integrated calendar filters, exports and longer personal-event forms. */
+.fch-calendar-head{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;gap:10px!important}
+.fch-calendar-actions{justify-content:flex-start!important;width:100%!important;min-width:0!important}
+.fch-calendar-actions select{max-width:min(100%,220px)!important}
+.fch-calendar-actions a{white-space:normal!important}
+.fch-calendar-actions button:disabled,.fch-add-form button:disabled{opacity:.55!important;cursor:not-allowed!important}
+.fch-add-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:end!important}
+.fch-add-form>label{display:grid!important;gap:5px!important;min-width:0!important}
+.fch-add-form>label:first-child,.fch-add-form>label:last-of-type{grid-column:1/-1!important}
+.fch-add-form>button{grid-column:1/-1!important}
+.fch-calendar-bottom{align-items:start!important}
+.fch-event-row button{min-height:38px!important;padding:8px 10px!important;font:600 11px var(--fch-ui)!important;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line-strong)!important;border-radius:7px!important}
+.fch-event-row button:hover{background:var(--accent-soft)!important;border-color:var(--accent)!important}
+.fch-calendar-agenda{overflow-wrap:anywhere}
+.tool-main-card .tool-form-grid input,.tool-main-card .tool-form-grid select,.tool-main-card .tool-form-grid textarea{transition:border-color .16s ease,box-shadow .16s ease!important}
+.sidebar .nav-item,.topbar .icon-button,.button{transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease!important}
+@media(max-width:650px){
+ .fch-calendar-actions{gap:7px!important}
+ .fch-calendar-actions select{flex:1 1 42%!important;max-width:100%!important;min-width:0!important}
+ .fch-calendar-actions button{flex:1 1 auto!important;min-width:0!important}
+ .fch-calendar-actions a{width:100%!important}
+ .fch-add-form{grid-template-columns:minmax(0,1fr)!important}
+}
