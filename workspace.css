@@ -159,3 +159,16 @@ html[data-theme] {--fch-title:var(--fch-ui);--fch-numerals:var(--fch-ui)}
 #mainContent .report-settings label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:9px}
 #mainContent .report-settings input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 #mainContent .report-actions button:disabled{cursor:progress;opacity:.65}
+
+/* CSV templates and imports share the field they describe. */
+#toolForm .csv-actions {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+#toolForm .csv-actions [hidden] {display:none!important}
+#toolForm .csv-actions button {display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:0;border-radius:7px;background:none;color:var(--accent);font:600 13px var(--fch-ui);padding:0 4px;cursor:pointer}
+#toolForm .csv-actions button:first-child {background:var(--accent-soft);padding:0 14px}
+#toolForm .csv-actions button:hover {text-decoration:underline}
+#toolForm .csv-actions button:disabled {opacity:.55;cursor:progress}
+#toolForm .csv-message {font:500 13px/1.5 var(--fch-ui);color:var(--accent);overflow-wrap:anywhere}
+#toolForm .csv-message[data-error=true] {color:var(--amber)}
+#toolForm .csv-message:empty {display:none}
+@media(max-width:640px){#toolForm .csv-actions button {min-height:44px}}
+#toolForm #invMovements {min-height:150px!important}

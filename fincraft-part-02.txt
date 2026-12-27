@@ -23,6 +23,7 @@ function setMethodMode(id,mode,{remember=true,force=false}={}){
  if(!c||typeof c.f!=="string"||typeof c.m!=="string")return false;
  if(remember&&previousMode!==mode)methodDrafts[previousMode]=captureInputData();
  panel.innerHTML=c.f;select.value=mode;const note=$(".formula-card p");if(note)note.innerHTML=c.m;
+ globalThis.FCH_CSV?.attach(panel,readCsvLine);
  if(remember&&methodDrafts[mode])applyInputValues(methodDrafts[mode]);
  syncMethodButtons();return true;
 }
@@ -52,6 +53,7 @@ function shell(t,c){
   '<details class="formula-card"><summary>Formula and method</summary><p>'+c.m+'</p></details></section>'+
   '<aside class="model-advice">Verify assumptions before professional use. Estimates do not constitute audit assurance, tax opinions or investment advice.</aside></div>';
  nav(null,t[2]);
+ globalThis.FCH_CSV?.attach($("#toolForm"),readCsvLine);
  $("#toolForm").addEventListener("input",awaitRun);
  $("#toolForm").addEventListener("change",e=>{
   if(e.target.id==="fchMethodMode"){
