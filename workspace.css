@@ -135,3 +135,22 @@ html[data-theme] {--fch-title:var(--fch-ui);--fch-numerals:var(--fch-ui)}
 #toast.toast {background:var(--ink)!important;color:var(--bg)!important;border:0!important;pointer-events:none}
 #mainContent #toolResults.results-panel {scroll-margin-top:80px!important}
 @media(max-width:640px){#mainContent .dashboard-heading {justify-content:flex-start!important;text-align:left!important}}
+
+/* Numeric inputs keep their canonical value for validation and saved work. */
+.grouped-input {position:relative;display:block;min-width:0;width:100%}
+.grouped-input>span {display:none}
+#mainContent .grouped-input.grouped input:not(:focus):not(:placeholder-shown) {color:transparent!important}
+.grouped-input.grouped input:not(:focus)+span {display:flex;position:absolute;inset:1px 12px;align-items:center;justify-content:flex-end;overflow:hidden;white-space:nowrap;pointer-events:none;font:500 17px Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+#mainContent .report-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 20px;min-width:0}
+#mainContent .report-actions button {display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--field-edge);color:var(--ink);background:var(--surface);border-radius:8px;min-height:42px;cursor:pointer;padding:8px 14px;font:600 14px var(--fch-ui);letter-spacing:0}
+#mainContent .report-actions button:hover {background:var(--accent-soft);color:var(--accent)}
+.report-actions details {width:100%;min-width:0}
+.report-actions summary {cursor:pointer;padding:8px 0;font:600 14px var(--fch-ui);color:var(--accent)}
+.report-actions small,.report-disclaimer {font:400 13px/1.45 var(--fch-ui);color:var(--muted)}
+.report-actions small:empty {display:none}
+.report-settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px;margin:8px 0 16px}
+.report-settings label {font:500 13px var(--fch-ui);color:var(--ink-soft);min-width:0}
+.report-settings :is(select,input) {width:100%;min-width:0;display:block;margin-top:5px;padding:9px;border-radius:7px;background:var(--field);color:var(--ink);font:400 16px var(--fch-ui);border:1px solid var(--field-edge)}
+.report-settings input[hidden] {display:none}
+.report-settings .report-disclaimer {grid-column:1/-1;margin:0}
+@media(forced-colors:active){.grouped-input.grouped input+span{display:none!important}#mainContent .grouped-input.grouped input:not(:focus):not(:placeholder-shown){color:CanvasText!important}}

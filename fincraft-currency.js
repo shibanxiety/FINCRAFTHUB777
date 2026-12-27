@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.FCH_CURRENCY=api;})(typeof window!=="undefined"?window:globalThis,function(){
 "use strict";
 const choices={
- INR:["Indian rupee","en-IN","₹"],USD:["US dollar","en-US","$"],EUR:["Euro","en-IE","€"],GBP:["British pound","en-GB","£"],AED:["UAE dirham","en-AE","AED "],SGD:["Singapore dollar","en-SG","S$"],JPY:["Japanese yen","en-JP","¥"],AUD:["Australian dollar","en-AU","A$"],CAD:["Canadian dollar","en-CA","C$"],CHF:["Swiss franc","en-CH","CHF "],HKD:["Hong Kong dollar","en-HK","HK$"],BDT:["Bangladeshi taka","en-BD","৳"]
+ INR:["Indian rupee","en-IN","₹"],USD:["US dollar","en-US","$"],EUR:["Euro","en-IE","€"],GBP:["British pound","en-GB","£"],AED:["UAE dirham","en-AE","AED "],SGD:["Singapore dollar","en-SG","S$"],JPY:["Japanese yen","en-JP","¥"],AUD:["Australian dollar","en-AU","A$"],CAD:["Canadian dollar","en-CA","C$"],CHF:["Swiss franc","en-CH","CHF "],HKD:["Hong Kong dollar","en-HK","HK$"],BDT:["Bangladeshi taka","bn-BD-u-nu-latn","৳"]
 };
 const KEY="fch-currency-denomination-v1";
 const valid=code=>typeof code==="string"&&Object.prototype.hasOwnProperty.call(choices,code);

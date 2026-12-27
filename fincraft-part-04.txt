@@ -21,7 +21,9 @@ function calculate(){if(!activeTool||!validateNumericalInputs())return;const map
 // Capture only calculator form controls, never account fields or result markup.
 function snapshotControls(){return $$("#toolForm input,#toolForm select,#toolForm textarea").filter(el=>el.id&&!["hidden","file","password","checkbox","radio","button","submit","reset"].includes(el.type))}
 function captureInputData(){return Object.fromEntries(snapshotControls().map(el=>[el.id,el.value]))}
-function captureOutputData(){return {text:($("#toolResults")?.innerText||$("#toolResults")?.textContent||"").slice(0,12000),currency:currencyCode(),unit:activeTool==="chart-maker"&&!moneyChart()?"numeric":"currency"}}
+function captureOutputData(){const panel=$("#toolResults"),copy=panel?.cloneNode?.(true)||panel;
+ copy?.querySelector?.(".report-actions")?.remove();
+ return {text:(copy?.innerText||copy?.textContent||"").slice(0,12000),currency:currencyCode(),unit:activeTool==="chart-maker"&&!moneyChart()?"numeric":"currency"}}
 function applyInputValues(data){
  const controls=snapshotControls();
  if(!data||typeof data!=="object"||Array.isArray(data)||!controls.length||Object.keys(data).length!==controls.length)return false;

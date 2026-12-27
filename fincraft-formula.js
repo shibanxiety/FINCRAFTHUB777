@@ -137,10 +137,13 @@
     ["prepaid-rollforward",["Closing prepaid balance","opening_prepaid + additions - expense_recognised","₹"]],
     ["cash-forecast-13",["Closing weekly cash","opening_cash + receipts - payments","₹"]]
   ]);
-  const display=n=>new Intl.NumberFormat("en-IN",{maximumSignificantDigits:12}).format(n);
+
   function createWorkspace(w){
     const d=w.document,getClient=()=>w.FCH_PLATFORM?.client,gate=createGate(getClient);
     let host=null,view=0,draft=null,saved=[],parsed=null,result=null,busy=false,source=null;
+    d?.querySelector?.("#fchCurrency")?.addEventListener("change",()=>{if(visible()&&result!==null)resetResult()});
+    const denomination=()=>d.querySelector("#fchCurrency")?.value||source?.currency||"INR";
+    const display=n=>new Intl.NumberFormat(w.FCH_CURRENCY?.choices?.[denomination()]?.[1]||"en-IN",{maximumSignificantDigits:12}).format(n);
     const visible=()=>!!host&&host.isConnected&&d.querySelector(".fch-formula-page")===host;
     const q=s=>host?.querySelector(s);
     const el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
@@ -208,7 +211,7 @@
         else delete draft.values[n.dataset.variable];
       });
     }
-    function resetResult(){result=null;if(!visible())return;q(".formula-result-number").textContent="XXX";q(".formula-result-unit").textContent="";q(".formula-save").disabled=true}
+    function resetResult(){result=null;if(!visible())return;q(".report-actions")?.remove();q(".formula-result-number").textContent="XXX";q(".formula-result-unit").textContent="";q(".formula-save").disabled=true}
     function setBusy(v){busy=v;if(!visible())return;for(const n of host.querySelectorAll(".formula-verify,.formula-calculate,.formula-example,.formula-saved-item,.formula-reload"))n.disabled=v;const save=q(".formula-save");if(save)save.disabled=v||result===null}
     function renderVariables(){
       const target=q(".formula-variables");target.replaceChildren();
@@ -253,6 +256,7 @@
           const val=Number(raw);values[name]=bounded(val);
         }
         result=evaluate(parsed,values);q(".formula-result-number").textContent=display(result);q(".formula-result-unit").textContent=draft.unit;
+        w.FCH_REPORTS?.mount(q(".formula-result"),ID,denomination(),{name:draft.name,expression:draft.expression,unit:draft.unit,values,result});
         setStatus("Calculation complete.");
       }));
       q(".formula-save").addEventListener("click",()=>action(async(t,v)=>{
@@ -272,7 +276,7 @@
     function inputChanged(e){
       if(!draft||!visible())return;
       if(e.target.matches("#formula-expression")){parsed=null;draft.values=Object.create(null);q(".formula-variables").replaceChildren(el("p","formula-subtle","Expression changed. Set variables again."))}
-      if(e.target.matches("#formula-expression,#formula-unit,.formula-variables input"))resetResult();
+      if(e.target.matches("#formula-name,#formula-expression,#formula-unit,.formula-variables input"))resetResult();
     }
     async function action(fn){
       if(busy||!draft||!visible())return;

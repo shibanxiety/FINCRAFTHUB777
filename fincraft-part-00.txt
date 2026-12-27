@@ -28,7 +28,7 @@ const tools=[
 const toolModules=[window.FCH_EXPANSION,window.FCH_DEMAND,window.FCH_FORMULA].filter(Boolean);
 for(const mod of toolModules)for(const t of mod.tools??[])if(!tools.some(x=>x[0]===t[0]))tools.push(t);
 const cats=[["Accounting","Statements, ratios, tax and financial reporting.","▤"],["Costing","Cost sheets, contribution and standard costing.","⌗"],["FP&A","Budgets, forecasts, variance and management reporting.","↗"],["Valuation","DCF, cost of capital and investment appraisal.","◈"],["Data Studio","Charts, tables and financial data analysis.","▥"]];
-const F=(n,d=2)=>Number.isFinite(n)?new Intl.NumberFormat("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n):"—";
+const F=(n,d=2)=>Number.isFinite(n)?new Intl.NumberFormat(currencyAPI?.choices?.[currencyCode()]?.[1]||"en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n):"—";
 const currencyAPI=window.FCH_CURRENCY;
 const currencyState=currencyAPI?.controller(localStorage);
 const currencyCode=()=>currencyState?.current()||"INR";

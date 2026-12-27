@@ -36,9 +36,9 @@ function calculate(id,h){
  if(!has(id))return false;
  const {V,F,M,metric,results,$,download}=h, num=(...keys)=>keys.map(V),sum=xs=>xs.reduce((a,b)=>a+b,0),nonneg=xs=>xs.every(x=>Number.isFinite(x)&&x>=0),finite=xs=>xs.every(Number.isFinite),pos=xs=>xs.every(x=>Number.isFinite(x)&&x>0),p=x=>F(x*100)+"%",rnd=x=>Math.abs(x)<.005?0:x;
  const fail=msg=>{results([metric("Input check","—")],msg,"CHECK INPUTS");return true};
- const done=(values,note)=>{results(values,note);return true};
+ const done=(values,note,data)=>{results(values,note,undefined,data);return true};
  const table=(heads,rows)=>'<div class="budget-table-wrap"><table class="data-table"><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
- const report=(values,note)=>values.every(x=>Number.isFinite(x[1]))?done(values.map(x=>metric(x[0],x[2]?x[2](x[1]):M(rnd(x[1])),x[3]||"")),note):fail("These assumptions exceed the numerical range.");
+ const report=(values,note,data)=>values.every(x=>Number.isFinite(x[1]))?done(values.map(x=>metric(x[0],x[2]?x[2](x[1]):M(rnd(x[1])),x[3]||"")),note,data):fail("These assumptions exceed the numerical range.");
  const varLabel=n=>Math.abs(n)<.005?"Neutral":n>0?"Favourable":"Adverse";
  switch(id){
  case "depreciation":{
@@ -72,7 +72,7 @@ function calculate(id,h){
   if(!nonneg([rmo,pur,rmc,lab,exp,fo,wo,wc,ad,fgo,fgc,se,rev])||!pos([prod,sold]))return fail("Enter non-negative cost/stock/revenue values and positive production and sales quantities.");
   const mat=rmo+pur-rmc,prime=mat+lab+exp,works=prime+fo+wo-wc,production=works+ad,cogs=production+fgo-fgc,salesCost=cogs+se,profit=rev-salesCost;
   if([mat,works,cogs].some(x=>x<0))return fail("Closing raw materials, WIP or finished goods exceeds corresponding available cost. Check stocks and input costs.");
-  return report([["Materials consumed",mat],["Prime cost",prime],["Works cost",works],["Cost of production",production],["Production cost / unit",production/prod],["Cost of goods sold",cogs],["Cost of sales",salesCost],["Cost of sales / unit sold",salesCost/sold],["Operating profit",profit],...(rev>0?[["Operating profit margin",profit/rev,p]]:[])],"Stock-adjusted cost statement. Production cost divides by units produced; sales cost divides by units sold. No allocation of overhead beyond entered assumptions.");
+  return report([["Materials consumed",mat],["Prime cost",prime],["Works cost",works],["Cost of production",production],["Production cost / unit",production/prod],["Cost of goods sold",cogs],["Cost of sales",salesCost],["Cost of sales / unit sold",salesCost/sold],["Operating profit",profit],...(rev>0?[["Operating profit margin",profit/rev,p]]:[])],"Stock-adjusted cost statement. Production cost divides by units produced; sales cost divides by units sold. No allocation of overhead beyond entered assumptions.",{advanced:true,rmo,pur,rmc,lab,exp,fo,wo,wc,ad,fgo,fgc,se,rev,prod,sold,mat,prime,works,production,cogs,salesCost,profit});
  }
  case "material-variance":{
   const a=num("maSq","maSp","maAq","maAp"),b=num("mbSq","mbSp","mbAq","mbAp"),rows=[a,b];
