@@ -7,7 +7,7 @@ const assert=require("node:assert/strict");
 
 function runSuite(source,assert) {
  const fields=new Map();
- function element(id){return {id,value:"",type:"",disabled:false,textContent:"",classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(){},addEventListener(){}}}
+ function element(id){return {id,dataset:{},value:"",type:"",disabled:false,textContent:"",classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(){},removeAttribute(){},addEventListener(){}}}
  const set=(id,el)=>{fields.set(id,el);return el};
  const main=element("mainContent");
  Object.defineProperty(main,"innerHTML",{set(html){

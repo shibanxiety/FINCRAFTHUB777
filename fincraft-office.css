@@ -262,11 +262,6 @@ html[data-theme="dark"] .tool-card .tool-card-category{color:var(--muted)!import
 .tool-side-column .tool-side-card h3{font:700 15px/1.3 var(--fch-ui)!important}
 .tool-side-column .tool-side-card p,.tool-side-column .tool-side-list button{font:400 12px/1.6 var(--fch-ui)!important;color:var(--muted)!important}
 .tool-side-column .panel-kicker{font:700 10px/1.4 var(--fch-ui)!important;letter-spacing:.03em!important}
-.tool-main-card:has(#toolForm table),.tool-main-card:has(#toolForm textarea),.tool-main-card:has(#toolResults table),.tool-main-card:has(#toolResults svg){
- grid-template-columns:minmax(0,1fr)!important
-}
-.tool-main-card:has(#toolForm table) #toolResults,.tool-main-card:has(#toolForm textarea) #toolResults,.tool-main-card:has(#toolResults table) #toolResults,.tool-main-card:has(#toolResults svg) #toolResults{grid-column:1!important;grid-row:4!important}
-.tool-main-card:has(#toolForm table) .formula-card,.tool-main-card:has(#toolForm textarea) .formula-card,.tool-main-card:has(#toolResults table) .formula-card,.tool-main-card:has(#toolResults svg) .formula-card{grid-row:5!important}
 .tool-main-card:has(#toolForm table) #toolResults .result-grid,.tool-main-card:has(#toolResults table) #toolResults .result-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 18px!important}
 .data-table{font:400 12px/1.5 var(--fch-ui)!important}
 .data-table th,.data-table td{white-space:nowrap}
@@ -623,7 +618,6 @@ html[data-theme] .tool-title-row{display:flex!important;flex-direction:row!impor
  .tool-main-card,.tool-main-card.liquid-panel{grid-template-rows:auto auto auto auto auto!important}
  #toolForm{grid-row:2!important}
  .tool-main-card .tool-actions{grid-row:3!important}
- #toolResults.results-panel,.tool-main-card:has(#toolForm table) #toolResults,.tool-main-card:has(#toolForm textarea) #toolResults,.tool-main-card:has(#toolResults table) #toolResults,.tool-main-card:has(#toolResults svg) #toolResults{grid-row:4!important}
  .tool-main-card .formula-card{grid-row:5!important}
 }
 @media(max-width:650px){

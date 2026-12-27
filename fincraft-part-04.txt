@@ -40,7 +40,7 @@ function restoreSavedInputs(data){
  if(!["basic","advanced"].includes(mode)||!setMethodMode(activeTool,mode,{remember:false,force:true}))return false;
  const accepted=applyInputValues({...data,fchMethodMode:mode});
  if(!accepted){
-  setMethodMode(activeTool,previousMode,{remember:false,force:true});applyInputValues(previous);calculate();return false
+  setMethodMode(activeTool,previousMode,{remember:false,force:true});applyInputValues(previous);awaitRun();return false
  }
  syncMethodButtons();return true;
 }
@@ -49,10 +49,10 @@ function openSavedResult(row){
  renderTool(row.toolId,currencyAPI?.savedCode(row)||"INR");
  if(activeTool!==row.toolId||currentPage!=="tool")return;
  if(!restoreSavedInputs(row.inputData)){toast("Saved inputs are unavailable or outdated. Sample inputs shown.");return}
- calculate();
- toast($("#saveResult")?.disabled?"Saved inputs restored; check the current calculation.":"Saved inputs restored and recalculated.");
+ awaitRun();
+ toast("Saved inputs restored. Run calculation to view results.");
 }
-function saveResult(){if(!activeTool||$("#saveResult")?.disabled)return;calculate();if($("#saveResult")?.disabled)return;const t=findTool(activeTool),first=$("#toolResults .result-metric strong")?.textContent||"Saved output",summary=$("#toolResults .result-note")?.textContent?.slice(0,90)||"Calculation snapshot",a=getSaved();a.unshift({id:Date.now().toString(36),toolId:activeTool,title:t[1],category:t[2],date:T(),summary:first+" · "+summary.slice(0,55),inputData:captureInputData(),outputData:captureOutputData()});if(setSaved(a.slice(0,50)))toast("Result saved in this browser.")}
+function saveResult(){if(!activeTool||$("#saveResult")?.disabled)return;const t=findTool(activeTool),first=$("#toolResults .result-metric strong")?.textContent||"Saved output",summary=$("#toolResults .result-note")?.textContent?.slice(0,90)||"Calculation snapshot",a=getSaved();a.unshift({id:Date.now().toString(36),toolId:activeTool,title:t[1],category:t[2],date:T(),summary:first+" · "+summary.slice(0,55),inputData:captureInputData(),outputData:captureOutputData()});if(setSaved(a.slice(0,50)))toast("Result saved in this browser.")}
 function renderTool(id){const t=findTool(id);if(!t)return;if(!t[6]){toast("This tool is in the build queue.");return}const c=cfg(id);if(!c)return;closeSide();shell(t,c)}
 function openPage(p){closeSide();if(p==="overview")overview();if(p==="tools")directory();if(p==="saved")savedPage()}
 function exportSaved(){download("fincrafthub-saved-work.json",JSON.stringify(getSaved(),null,2),"application/json")}

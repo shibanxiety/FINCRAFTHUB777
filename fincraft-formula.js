@@ -208,7 +208,7 @@
         else delete draft.values[n.dataset.variable];
       });
     }
-    function resetResult(){result=null;if(!visible())return;q(".formula-result-number").textContent="—";q(".formula-result-unit").textContent="";q(".formula-save").disabled=true}
+    function resetResult(){result=null;if(!visible())return;q(".formula-result-number").textContent="XXX";q(".formula-result-unit").textContent="";q(".formula-save").disabled=true}
     function setBusy(v){busy=v;if(!visible())return;for(const n of host.querySelectorAll(".formula-verify,.formula-calculate,.formula-example,.formula-saved-item,.formula-reload"))n.disabled=v;const save=q(".formula-save");if(save)save.disabled=v||result===null}
     function renderVariables(){
       const target=q(".formula-variables");target.replaceChildren();
@@ -234,8 +234,8 @@
         '<div class="formula-examples"><span>Try an example</span><div class="formula-example-buttons"></div></div>'+
         '<button type="button" class="button button-primary formula-verify">Set variables →</button>'+
         '<h2 class="formula-step">2. Enter inputs</h2><div class="formula-variables"><p class="formula-subtle">Set variables after writing your expression.</p></div>'+
-        '<button type="button" class="button button-primary formula-calculate">Calculate</button><p class="formula-status" role="status" aria-live="polite"></p></section>'+
-        '<aside class="formula-card formula-output"><h2>Result</h2><div class="formula-result"><strong class="formula-result-number">—</strong><span class="formula-result-unit"></span></div>'+
+        '<button type="button" class="button button-primary formula-calculate">Run calculation</button><p class="formula-status" role="status" aria-live="polite"></p></section>'+
+        '<aside class="formula-card formula-output"><h2>Result</h2><div class="formula-result"><strong class="formula-result-number">XXX</strong><span class="formula-result-unit"></span></div>'+
         '<button type="button" class="button button-secondary formula-save" disabled>Save to my formulas</button><p class="formula-subtle">Saved calculations include the formula, inputs and result. Only your account can retrieve them.</p>'+
         '<div class="formula-saved-head"><h2>My formulas</h2><button type="button" class="formula-reload">Refresh</button></div><div class="formula-saved-list" aria-live="polite"><p class="formula-subtle">Loading your formulas…</p></div></aside></div>';
       wireContext();q("#formula-name").value=draft.name;q("#formula-expression").value=draft.expression;q("#formula-unit").value=draft.unit;

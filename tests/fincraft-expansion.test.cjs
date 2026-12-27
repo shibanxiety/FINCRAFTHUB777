@@ -113,8 +113,8 @@ function integrationSuite(a,source,execute) {
   eq(navs.find(x=>x.dataset.category==="Valuation").badge.textContent,"05");
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),"page");
   app.openPage("tools"); ok(main.innerHTML.includes(total+" TOTAL MODULES")); ok(main.innerHTML.includes(total+" RESULTS"));
-  if(window.FCH_ADVANCED){ok(main.innerHTML.includes("SIMPLE + ADVANCED"));}
-  if(window.FCH_FORMULA){ok(main.innerHTML.includes('data-tool-id="custom-formula"'));ok(main.innerHTML.includes("SIGN-IN REQUIRED"));}
+  if(window.FCH_ADVANCED){ok(main.innerHTML.includes("Simple · Advanced"));}
+  if(window.FCH_FORMULA){ok(main.innerHTML.includes('data-tool-id="custom-formula"'));ok(main.innerHTML.includes("Sign-in required"));}
   for(const id of ["bank-reconciliation","dupont-roe","cagr","eoq","cash-flow-indirect"]){ok(main.innerHTML.includes('data-tool-id="'+id+'"'),"Missing card "+id)}
   eq(navs.find(x=>x.dataset.page==="overview").getAttribute("aria-current"),null);
   eq(navs.find(x=>x.dataset.page==="tools").getAttribute("aria-current"),"page");
@@ -142,20 +142,21 @@ function integrationSuite(a,source,execute) {
   clickData("[data-back]",{});eq(dom.globalSearch.value,"BRS");ok(main.innerHTML.includes("1 RESULTS"));ok(main.innerHTML.includes("Bank Reconciliation"));
   key("Escape");eq(dom.directoryCount.textContent,total+" RESULTS");
   dom.globalSearch.value="<script>alert(1)</script>";dom.globalSearch.handlers.input();eq(dom.directoryCount.textContent,"0 RESULTS");ok(!dom.directoryGrid.innerHTML.includes("<script>"));key("Escape");
+  const runPending=()=>{eq(dom.toolResults.dataset.resultState,"pending");ok(dom.toolResults.innerHTML.includes("XXX"));ok(dom.saveResult.disabled);app.calculate()};
   // Old tool dispatch continues to render and calculate.
-  app.renderTool("break-even");ok(dom.toolResults.innerHTML.includes("Break-even quantity"));if(window.FCH_ADVANCED){eq(dom.fchMethodMode.value,"basic");ok(main.innerHTML.includes("Calculation method"));}
-  // New tool dispatch, live input updates, bad input, reset and save/reopen.
-  app.renderTool("bank-reconciliation");
+  app.renderTool("break-even");runPending();ok(dom.toolResults.innerHTML.includes("Break-even quantity"));if(window.FCH_ADVANCED){eq(dom.fchMethodMode.value,"basic");ok(main.innerHTML.includes("Calculation method"));}
+  // New tool dispatch, explicit recalculation, bad input, reset and save/reopen.
+  app.renderTool("bank-reconciliation");runPending();
   ok(dom.toolResults.innerHTML.includes("RECONCILED"));ok(dom.toolResults.innerHTML.includes("10,500.00"));
-  dom.brBook.value="10298.75";dom.toolForm.handlers.input();ok(dom.toolResults.innerHTML.includes("REVIEW DIFFERENCE"));ok(dom.toolResults.innerHTML.includes("1.25"));
+  dom.brBook.value="10298.75";dom.toolForm.handlers.input();runPending();ok(dom.toolResults.innerHTML.includes("REVIEW DIFFERENCE"));ok(dom.toolResults.innerHTML.includes("1.25"));
   dom.brBook.value="";app.calculate();ok(dom.toolResults.innerHTML.includes("CHECK INPUTS"));
-  dom.resetTool.handlers.click();ok(dom.toolResults.innerHTML.includes("RECONCILED"));
+  dom.resetTool.handlers.click();runPending();ok(dom.toolResults.innerHTML.includes("RECONCILED"));
   dom.brBook.value="10298.75"; app.calculate();
   dom.saveResult.handlers.click();
   const saved=JSON.parse(store.get("fch-saved-v2:guest"));
   eq(saved[0].toolId,"bank-reconciliation");eq(saved[0].title,"Bank Reconciliation");eq(saved[0].inputData.brBook,"10298.75");ok(saved[0].outputData.text.includes("1.25"));
   app.openPage("overview");ok(dom.recentWork.innerHTML.includes("Bank Reconciliation"));app.openPage("saved");ok(main.innerHTML.includes("Bank Reconciliation"));
-  clickData("[data-open-saved]",{openSaved:saved[0].id});ok(main.innerHTML.includes("Bank Reconciliation"));eq(dom.brBook.value,"10298.75");ok(dom.toolResults.innerHTML.includes("REVIEW DIFFERENCE"));ok(dom.toolResults.innerHTML.includes("1.25"));
+  clickData("[data-open-saved]",{openSaved:saved[0].id});ok(main.innerHTML.includes("Bank Reconciliation"));eq(dom.brBook.value,"10298.75");runPending();ok(dom.toolResults.innerHTML.includes("REVIEW DIFFERENCE"));ok(dom.toolResults.innerHTML.includes("1.25"));
   // Reject snapshots with unknown fields, without writing arbitrary document IDs.
   store.set("fch-saved-v2:guest",JSON.stringify([{...saved[0],inputData:{...saved[0].inputData,globalSearch:"do not touch"}}]));
   const searchBefore=dom.globalSearch.value;
@@ -164,26 +165,26 @@ function integrationSuite(a,source,execute) {
   app.renderTool("chart-maker");dom.chartTitle.value="Test custom chart";dom.chartData.value="Alpha,5\nBeta,7";dom.chartType.value="line";app.calculate();dom.saveResult.handlers.click();
   const chartSaved=JSON.parse(store.get("fch-saved-v2:guest"))[0];
   eq(chartSaved.inputData.chartTitle,"Test custom chart");eq(chartSaved.inputData.chartData,"Alpha,5\nBeta,7");eq(chartSaved.inputData.chartType,"line");ok(chartSaved.outputData.text.includes("Test custom chart"));
-  app.openPage("saved");clickData("[data-open-saved]",{openSaved:chartSaved.id});eq(dom.chartTitle.value,"Test custom chart");eq(dom.chartData.value,"Alpha,5\nBeta,7");eq(dom.chartType.value,"line");ok(dom.toolResults.innerHTML.includes("chart-line-path"));
+  app.openPage("saved");clickData("[data-open-saved]",{openSaved:chartSaved.id});eq(dom.chartTitle.value,"Test custom chart");eq(dom.chartData.value,"Alpha,5\nBeta,7");eq(dom.chartType.value,"line");runPending();ok(dom.toolResults.innerHTML.includes("chart-line-path"));
   store.set("fch-saved-v2:guest",JSON.stringify(saved));
-  for(const [id,expected] of [["dupont-roe","24.00%"],["cagr","10.00%"],["eoq","1,000.00"],["cash-flow-indirect","2,89,000.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing result: "+id+" "+dom.toolResults.innerHTML)}
+  for(const [id,expected] of [["dupont-roe","24.00%"],["cagr","10.00%"],["eoq","1,000.00"],["cash-flow-indirect","2,89,000.00"]]){app.renderTool(id);runPending();ok(dom.toolResults.innerHTML.includes(expected),"Missing result: "+id+" "+dom.toolResults.innerHTML)}
   // Demand-led tools run through the very same dispatcher and form shell.
   if(window.FCH_DEMAND){
-    for(const [id,expected] of [["invoice-aging","13,000.00"],["csv-exception-review","Duplicate references"],["prepaid-rollforward","1,000.00"],["cash-forecast-13","500.00"]]){app.renderTool(id);ok(dom.toolResults.innerHTML.includes(expected),"Missing demand tool result "+id);}
+    for(const [id,expected] of [["invoice-aging","13,000.00"],["csv-exception-review","Duplicate references"],["prepaid-rollforward","1,000.00"],["cash-forecast-13","500.00"]]){app.renderTool(id);runPending();ok(dom.toolResults.innerHTML.includes(expected),"Missing demand tool result "+id);}
     app.renderTool("invoice-aging");dom.daRows.value="A,X,2026-12-30,42.00";app.calculate();ok(dom.toolResults.innerHTML.includes("42.00"));dom.daRows.value="A,X,2026-02-30,42.00";app.calculate();ok(dom.toolResults.innerHTML.includes("CHECK INPUTS"));
   }
   if(window.FCH_CURRENCY){
     app.renderTool("break-even");dom.fixed.value="123456";app.calculate();
-    dom.fchCurrency.value="USD";dom.fchCurrency.handlers.change();eq(dom.fixed.value,"123456");eq(dom.fchCurrency.value,"USD");ok(dom.toolResults.innerHTML.includes("$308,640.00"));eq(store.get("fch-currency-denomination-v1"),"USD");
-    if(window.FCH_ADVANCED){modeButtons.find(b=>b.dataset.methodMode==="advanced").handlers.click();dom.advFixed.value="222222";app.calculate();dom.fchCurrency.value="GBP";dom.fchCurrency.handlers.change();eq(dom.advFixed.value,"222222");eq(dom.fchMethodMode.value,"advanced");ok(dom.toolResults.innerHTML.includes("£"));modeButtons.find(b=>b.dataset.methodMode==="basic").handlers.click();eq(dom.fixed.value,"123456");}
-    app.renderTool("gst");eq(dom.fchCurrency.value,"INR");eq(dom.fchCurrency.disabled,true);ok(dom.toolResults.innerHTML.includes("₹"));
+    dom.fchCurrency.value="USD";dom.fchCurrency.handlers.change();eq(dom.fixed.value,"123456");eq(dom.fchCurrency.value,"USD");runPending();ok(dom.toolResults.innerHTML.includes("$308,640.00"));eq(store.get("fch-currency-denomination-v1"),"USD");
+    if(window.FCH_ADVANCED){modeButtons.find(b=>b.dataset.methodMode==="advanced").handlers.click();dom.advFixed.value="222222";app.calculate();dom.fchCurrency.value="GBP";dom.fchCurrency.handlers.change();eq(dom.advFixed.value,"222222");eq(dom.fchMethodMode.value,"advanced");runPending();ok(dom.toolResults.innerHTML.includes("£"));modeButtons.find(b=>b.dataset.methodMode==="basic").handlers.click();eq(dom.fixed.value,"123456");}
+    app.renderTool("gst");runPending();eq(dom.fchCurrency.value,"INR");eq(dom.fchCurrency.disabled,true);ok(dom.toolResults.innerHTML.includes("₹"));
     app.renderTool("ratios");eq(dom.fchCurrency.disabled,false);ok(!dom.toolResults.innerHTML.includes("£"));ok(!dom.toolResults.innerHTML.includes("$"));
     app.renderTool("chart-maker");dom.chartTitle.value="₹ custom label";dom.chartData.value="INR,5\n£,7";app.calculate();ok(dom.toolResults.innerHTML.includes("₹ custom label"));ok(dom.toolResults.innerHTML.includes("12.00"));dom.chartUnit.value="money";app.calculate();ok(dom.toolResults.innerHTML.includes("£12.00"));ok(dom.toolResults.innerHTML.includes("₹ custom label"));
-    dom.fchCurrency.value="EUR";dom.fchCurrency.handlers.change();eq(dom.chartTitle.value,"₹ custom label");eq(dom.chartData.value,"INR,5\n£,7");ok(dom.toolResults.innerHTML.includes("€12.00"));
+    dom.fchCurrency.value="EUR";dom.fchCurrency.handlers.change();eq(dom.chartTitle.value,"₹ custom label");eq(dom.chartData.value,"INR,5\n£,7");runPending();ok(dom.toolResults.innerHTML.includes("€12.00"));
     dom.saveResult.handlers.click();const currencySave=JSON.parse(store.get("fch-saved-v2:guest"))[0];eq(currencySave.outputData.currency,"EUR");
-    dom.fchCurrency.value="CAD";dom.fchCurrency.handlers.change();app.openPage("saved");clickData("[data-open-saved]",{openSaved:currencySave.id});eq(dom.fchCurrency.value,"EUR");eq(dom.chartTitle.value,"₹ custom label");ok(dom.toolResults.innerHTML.includes("€12.00"));eq(store.get("fch-currency-denomination-v1"),"CAD");
+    dom.fchCurrency.value="CAD";dom.fchCurrency.handlers.change();app.openPage("saved");clickData("[data-open-saved]",{openSaved:currencySave.id});eq(dom.fchCurrency.value,"EUR");eq(dom.chartTitle.value,"₹ custom label");runPending();ok(dom.toolResults.innerHTML.includes("€12.00"));eq(store.get("fch-currency-denomination-v1"),"CAD");
     // Legacy records reopen as INR; new tools return to the chosen preferred denomination.
-    store.set("fch-saved-v2:guest",JSON.stringify(saved));app.openPage("saved");clickData("[data-open-saved]",{openSaved:saved[0].id});eq(dom.fchCurrency.value,"INR");ok(dom.toolResults.innerHTML.includes("₹1.25"));app.renderTool("break-even");eq(dom.fchCurrency.value,"CAD");dom.fchCurrency.value="INR";dom.fchCurrency.handlers.change();
+    store.set("fch-saved-v2:guest",JSON.stringify(saved));app.openPage("saved");clickData("[data-open-saved]",{openSaved:saved[0].id});eq(dom.fchCurrency.value,"INR");runPending();ok(dom.toolResults.innerHTML.includes("₹1.25"));app.renderTool("break-even");eq(dom.fchCurrency.value,"CAD");dom.fchCurrency.value="INR";dom.fchCurrency.handlers.change();
   }
   // Verify isolation across guest, legacy and two independently scoped accounts.
   eq(store.get("fch-saved-v1"),legacy);
@@ -217,7 +218,7 @@ function integrationSuite(a,source,execute) {
   window.FCH_PLATFORM.getLocalSaved=()=>{throw new Error("scope unavailable")};
   window.FCH_PLATFORM.setLocalSaved=()=>false;
   app.refreshSavedView();ok(!main.innerHTML.includes("Bank Reconciliation"));ok(!main.innerHTML.includes("Account A private work"));
-  app.renderTool("cagr");dom.saveResult.handlers.click();eq(dom.toast.textContent,"Could not save in this browser.");
+  app.renderTool("cagr");runPending();dom.saveResult.handlers.click();eq(dom.toast.textContent,"Could not save in this browser.");
   eq(store.get("fch-saved-v2:guest"),guestRaw);eq(store.get("fch-saved-v1"),legacy);
   // If platform is unavailable entirely, the isolated guest scope remains accessible.
   delete window.FCH_PLATFORM;app.openPage("saved");ok(main.innerHTML.includes("Bank Reconciliation"));ok(!main.innerHTML.includes("Legacy private fixture"));

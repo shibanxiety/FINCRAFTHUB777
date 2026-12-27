@@ -68,13 +68,13 @@ test("all 29 Simple configs and shared actions render; only Formula is marked lo
   assert.match(html,/value="basic">Simple/);assert.match(html,/Simple and Advanced are free to use/);
  }
  assert.match(read("fincraft-formula.js"),/openFromTool/);
- assert.match(core2,/mod\.openFromTool\(t\[0\],t\[1\]\)/);
+ assert.match(core2,/mod\.openFromTool\(t\[0\],t\[1\],denomination\)/);
 });
 
 test("saved mode survives, old Simple snapshots migrate, invalid snapshots roll back, per-mode drafts persist",()=>{
- const a=core2.slice(core2.indexOf("function syncMethodButtons"),core2.indexOf("function shell"));
+ const a=core2.slice(core2.indexOf("function syncMethodButtons"),core2.indexOf("function awaitRun"));
  const b=core4.slice(core4.indexOf("function captureInputData"),core4.indexOf("function openSavedResult"));
- const run=new Function("assert",`let activeTool="test",methodDrafts=Object.create(null),last=null;const select={id:"fchMethodMode",tagName:"SELECT",type:"select-one",value:"basic",options:[{value:"basic"},{value:"advanced"}]};let fields=[{id:"x",type:"number",tagName:"INPUT",value:"10"}];const panel={set innerHTML(s){fields=[{id:s.startsWith("a")?"y":"x",type:"number",tagName:"INPUT",value:s.startsWith("a")?"20":"10"}]}};const buttons=["basic","advanced"].map(mode=>({dataset:{methodMode:mode},selected:false,classList:{toggle(){}},setAttribute(k,v){this.selected=v==="true"}}));const $=id=>id==="#fchMethodMode"?select:id==="#fchMethodFields"?panel:null;const $$=()=>buttons;const cfg=()=>({f:"b",m:"basic formula"});const advancedModule=()=>({config:()=>({f:"a",m:"advanced formula"})});const snapshotControls=()=>[select,...fields];const calculate=()=>last=select.value;const field=()=>{},section=()=>{},toast=()=>{};`+a+b+`
+ const run=new Function("assert",`let activeTool="test",methodDrafts=Object.create(null),last=null;const select={id:"fchMethodMode",tagName:"SELECT",type:"select-one",value:"basic",options:[{value:"basic"},{value:"advanced"}]};let fields=[{id:"x",type:"number",tagName:"INPUT",value:"10"}];const panel={set innerHTML(s){fields=[{id:s.startsWith("a")?"y":"x",type:"number",tagName:"INPUT",value:s.startsWith("a")?"20":"10"}]}};const buttons=["basic","advanced"].map(mode=>({dataset:{methodMode:mode},selected:false,classList:{toggle(){}},setAttribute(k,v){this.selected=v==="true"}}));const $=id=>id==="#fchMethodMode"?select:id==="#fchMethodFields"?panel:null;const $$=()=>buttons;const cfg=()=>({f:"b",m:"basic formula"});const advancedModule=()=>({config:()=>({f:"a",m:"advanced formula"})});const snapshotControls=()=>[select,...fields];const currencyForm=c=>c,awaitRun=()=>last=select.value;const field=()=>{},section=()=>{},toast=()=>{};`+a+b+`
  syncMethodButtons();assert.equal(select.value,"basic");assert.ok(buttons[0].selected);
  fields[0].value="17";switchMethod("test","advanced");assert.equal(select.value,"advanced");assert.equal(fields[0].value,"20");assert.ok(buttons[1].selected);assert.equal(last,"advanced");
  fields[0].value="27";switchMethod("test","basic");assert.equal(fields[0].value,"17");assert.equal(last,"basic");switchMethod("test","advanced");assert.equal(fields[0].value,"27");assert.equal(captureInputData().fchMethodMode,"advanced");
@@ -85,23 +85,23 @@ test("saved mode survives, old Simple snapshots migrate, invalid snapshots roll 
  `);run(assert);
 });
 
-test("actual shared shell binds both method buttons before initial calculation",()=>{
- const shellSource=core2.slice(core2.indexOf("function shell("),core2.indexOf("function metric("));
+test("actual shared shell binds both method buttons and waits for Run before calculating",()=>{
+ const shellSource=core2.slice(core2.indexOf("function awaitRun("),core2.indexOf("function metric("));
  const run=new Function("assert",`
  let activeTool=null,currentPage="overview",methodDrafts={},count=0,switched=[],formula=[],saved=0,reset=0;
  const t=["test","Test Tool","Accounting"],tools=[t],c={f:"<input>",m:"method"},main={innerHTML:""};
- const element=()=>({events:{},addEventListener(type,fn){this.events[type]=fn}});
- const els=Object.fromEntries(["#toolForm","#runCalculation","#resetTool","#saveResult","#fchFormulaForTool"].map(id=>[id,element()]));
+ const element=()=>({dataset:{},focus(){},getBoundingClientRect(){return {top:120}},events:{},addEventListener(type,fn){this.events[type]=fn}});
+ const els=Object.fromEntries(["#toolResults","#toolForm","#runCalculation","#resetTool","#saveResult","#fchFormulaForTool"].map(id=>[id,element()]));
  const buttons=["basic","advanced"].map(mode=>Object.assign(element(),{dataset:{methodMode:mode}}));
  const $=id=>els[id]||null;const $$=id=>id==="#toolForm [data-method-mode]"?buttons:[];
- const E=s=>String(s??""),methodForm=()=>c.f,nav=()=>{},calculate=()=>count++,toast=()=>{},
+ const E=s=>String(s??""),currencyLabel=()=>"INR",window={innerHeight:800},methodForm=()=>c.f,nav=()=>{},calculate=()=>{count++;els["#toolResults"].dataset.resultState="computed";els["#saveResult"].disabled=false},toast=()=>{},
  switchMethod=(id,mode)=>switched.push([id,mode]),openToolFormula=t=>formula.push(t[0]),saveResult=()=>saved++,setMethodMode=()=>{reset++;return true};
  `+shellSource+`
- shell(t,c);assert.equal(count,1,"initial calculation must run after all handlers are bound");
+ shell(t,c);assert.equal(count,0);assert.ok(els["#toolResults"].innerHTML.includes("XXX"));assert.ok(els["#saveResult"].disabled);
  assert.equal(activeTool,"test");assert.equal(currentPage,"tool");
  buttons[0].events.click();buttons[1].events.click();assert.deepEqual(switched,[["test","basic"],["test","advanced"]]);
  els["#fchFormulaForTool"].events.click();assert.deepEqual(formula,["test"]);
- els["#runCalculation"].events.click();assert.equal(count,2);
- els["#saveResult"].events.click();assert.equal(saved,1);els["#resetTool"].events.click();assert.equal(reset,1);assert.equal(count,3);
+ els["#runCalculation"].events.click();assert.equal(count,1);
+ els["#saveResult"].events.click();assert.equal(saved,1);els["#resetTool"].events.click();assert.equal(reset,1);assert.equal(count,1);assert.ok(els["#saveResult"].disabled);
  `);run(assert)
 });

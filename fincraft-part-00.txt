@@ -40,7 +40,7 @@ function currencyLabel(id=activeTool){return id==="gst"?"INR · INDIA GST":id===
 function updateCurrencyUI(){const el=$("#fchCurrency");if(el){el.value=currencyCode();el.disabled=currencyAPI?.fixed(activeTool)||false;el.title=el.disabled?"India GST uses INR":"Currency denomination only — no conversion"}const badge=$("#toolCurrencyBadge");if(badge)badge.textContent=currencyLabel();}
 function refreshCurrency(){if(!activeTool||!$("#toolForm")||currentPage!=="tool"){updateCurrencyUI();return true}
  const snapshot=captureInputData(),mode=$("#fchMethodMode")?.value||"basic";
- if(setMethodMode(activeTool,mode,{remember:false,force:true})&&applyInputValues(snapshot)){calculate();updateCurrencyUI();return true}return false
+ if(setMethodMode(activeTool,mode,{remember:false,force:true})&&applyInputValues(snapshot)){awaitRun();updateCurrencyUI();return true}return false
 }
 function initCurrency(){if(!currencyState)return;const select=$("#fchCurrency");if(!select)return;select.addEventListener("change",()=>{const previousDefault=currencyState.preferred(),previousCurrency=currencyCode();if(currencyState.choose(select.value)){if(refreshCurrency())toast("Currency changed; input amounts were not converted.");else{currencyState.choose(previousDefault);currencyState.enter(activeTool,previousCurrency);refreshCurrency();toast("Could not change denomination; previous selection retained.")}}else updateCurrencyUI()});updateCurrencyUI();}
 
@@ -97,11 +97,23 @@ function catCard(c){
 function recent(){const box=$("#recentWork");if(!box)return;const a=getSaved().slice(0,3);box.className=a.length?"saved-list":"recent-empty";box.innerHTML=a.length?a.map(x=>'<div class="saved-row"><div><strong>'+E(x.title)+'</strong><small>'+E(x.category)+' · '+E(x.date)+' · '+E(currencyAPI?.savedLabel(x)||"INR")+' · '+E(x.summary)+'</small></div><button data-open-saved="'+E(x.id)+'">OPEN ↗</button></div>').join(""):'<span class="empty-mark">＋</span><div><strong>No saved calculations yet.</strong><p>Open a tool, run your first model and save the result here.</p></div>'}
 function overview(){
  currentPage="overview";activeTool=null;directoryReturn={cat:"All",query:""};resetSearchHeader();currencyState?.enter(null);updateCurrencyUI();
- const favourites=["break-even","dcf","ratios","budget-actual","cost-sheet","chart-maker","npv-irr","depreciation"].map(findTool).filter(Boolean);
+ const featured={
+  "break-even":"Find the volume needed to cover costs.",
+  dcf:"Value a business from future cash flows.",
+  ratios:"Assess liquidity, margins and leverage.",
+  "budget-actual":"See where spending differs from plan.",
+  "cost-sheet":"Build costs from materials through to sales.",
+  "chart-maker":"Plot and export your financial data.",
+  "npv-irr":"Compare project returns and payback.",
+  depreciation:"Schedule straight-line or reducing balance charges."
+ };
+ const favourites=Object.entries(featured).map(([id,summary])=>{
+  const copy=findTool(id).slice();copy[4]=summary;return copy
+ });
  main.innerHTML='<div class="dashboard-layout"><section class="dashboard-main">'+
-  '<header class="dashboard-heading"><div><h1>Finance, with room<br><em>to think.</em></h1><p>An uncluttered workspace for accounting, costing, financial planning and valuation. Pick a tool, work through the numbers and keep moving.</p><div class="dashboard-heading-actions"><button type="button" class="button button-primary" data-page="tools">EXPLORE ALL TOOLS <span>↗</span></button><button type="button" class="button button-soft" data-tool-id="cost-sheet">OPEN COST SHEET <span>→</span></button></div></div></header>'+
+  '<header class="dashboard-heading"><div><h1>Finance workspace</h1><p>Accounting, costing, planning and valuation</p></div><svg class="trend" viewBox="0 0 600 116" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".36"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient><path id="curve" d="M0 108 C100 108 96 77 164 84 S246 27 302 54 S379 14 427 36 S496 2 540 15 L600 34 V116 H0 Z"/></defs><use href="#curve" fill="url(#wash)"/><path d="M0 108 C100 108 96 77 164 84 S246 27 302 54 S379 14 427 36 S496 2 540 15 L600 34" stroke="currentColor" stroke-width="2" fill="none" pathLength="1" class="trace"/></svg></header>'+
   '<section class="section-block quick-section"><div class="section-heading"><div><h2>Featured tools</h2></div><button type="button" class="text-button" data-page="tools">ALL '+tools.length+' TOOLS <span>↗</span></button></div><div class="quick-grid">'+favourites.map(card).join("")+'</div></section>'+
-  '<section class="section-block category-section"><div class="section-heading"><div><h2>Workspace categories</h2></div><p class="section-note">Five focused spaces. One finance toolkit.</p></div><div class="workbench-grid">'+cats.map(catCard).join("")+'</div></section>'+
+  '<section class="section-block category-section"><div class="section-heading"><div><h2>Workspace categories</h2></div><p class="section-note"></p></div><div class="workbench-grid">'+cats.map(catCard).join("")+'</div></section>'+
   '<section class="section-block recent-section"><div class="section-heading"><div><h2>Saved work</h2></div><button type="button" class="text-button" data-page="saved">VIEW ALL SAVED WORK <span>↗</span></button></div><div id="recentWork"></div></section>'+
  '</section></div>'+
  '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>'+tools.length+' TOOLS / '+cats.length+' WORKBENCHES</span></footer>';
@@ -189,7 +201,7 @@ function directory(cat="All",query=""){
  currentPage="tools";activeTool=null;currencyState?.enter(null);updateCurrencyUI();categoryNow=cat;directoryReturn={cat,query:String(query??"")};
  setSearchValue(query);hideSearchResults();
  const list=matchTools(cat,query),ready=list.filter(t=>t[6]).length;
- main.innerHTML='<section class="directory-hero"><div><div class="eyebrow"><span class="eyebrow-square"></span> FINCRAFT / TOOL DIRECTORY</div><h1>Every finance tool.<br><em>One workspace.</em></h1><p>Use the search at the top to find a calculator by task, metric or category. Select a workbench to narrow your results.</p></div><div class="directory-count-card"><strong id="directoryReady">'+String(ready).padStart(2,"0")+'</strong><span>READY TO USE</span><small>'+tools.length+' TOTAL MODULES</small></div></section>'+
+ main.innerHTML='<section class="directory-hero"><div><div class="eyebrow"><span class="eyebrow-square"></span> FINCRAFT / TOOL DIRECTORY</div><h1>Tool directory</h1><p>Search by task or filter by category.</p></div><div class="directory-count-card"><strong id="directoryReady">'+String(ready).padStart(2,"0")+'</strong><span>READY TO USE</span><small>'+tools.length+' TOTAL MODULES</small></div></section>'+
   '<section class="directory-toolbar" aria-label="Filter tools"><div class="directory-filters"><button type="button" aria-pressed="'+(cat==="All")+'" class="filter-chip '+(cat==="All"?"active":"")+'" data-filter="All">ALL TOOLS <b>'+tools.length+'</b></button>'+cats.map(c=>'<button type="button" aria-pressed="'+(cat===c[0])+'" class="filter-chip '+(cat===c[0]?"active":"")+'" data-filter="'+E(c[0])+'">'+E(c[0])+' <b>'+String(tools.filter(t=>t[2]===c[0]).length).padStart(2,"0")+'</b></button>').join("")+'</div></section>'+
   '<div class="directory-results-head"><span id="directoryCount" role="status" aria-live="polite" aria-atomic="true">'+list.length+' RESULTS</span><small>SELECT ANY CARD TO OPEN ITS CALCULATOR</small></div><div class="directory-results" id="directoryGrid">'+directoryContent(cat,query,list)+'</div>'+
   '<footer class="app-footer"><span>FINCRAFT<span class="footer-accent">HUB</span> © 2026</span><span>LOCAL CALCULATIONS / ACCOUNT-SYNCED SAVED OUTPUTS.</span><span id="directoryFooterReady">'+ready+' READY</span></footer>';

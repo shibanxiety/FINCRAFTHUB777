@@ -2,7 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 function run(source,extension,assert){
  const fields=new Map(),listeners=new Map();
- function node(id){return {id,value:"",type:"",tagName:"DIV",disabled:false,textContent:"",classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(){},removeAttribute(){},addEventListener(type,fn){listeners.set(id+":"+type,fn)}}}
+ function node(id){return {id,dataset:{},value:"",type:"",tagName:"DIV",disabled:false,textContent:"",classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(){},removeAttribute(){},addEventListener(type,fn){listeners.set(id+":"+type,fn)}}}
  const globalIds=["mainContent","crumbCurrent","globalSearch","themeToggle","sidebarToggle","toast"];
  for(const id of globalIds)fields.set(id,node(id));
  let modeIds=[],modeButtons=[];
@@ -36,7 +36,7 @@ function run(source,extension,assert){
  ["npv-irr",{advInvestment:100,advDiscount:0,financeRate:0,reinvestRate:0,advCf0:50,advCf1:50,advCf2:0,advCf3:0,advCf4:0},{"Net present value":0,"Modified IRR":0,"Discounted payback":2}],
  ["emi",{advPrincipal:1200,advRate:0,advMonths:12,prepayMonth:3,prepayAmount:300,origFee:0,prepayFee:0},{"Original monthly EMI":100,"Reduce tenure: months saved":3,"Reduce EMI: new payment":66.67,"Reduce tenure: net savings":0}]
  ];
- for(const [id,inputs,wants] of cases){const h=tool(id,inputs);for(const [k,v] of Object.entries(wants))numeric(h,k,v);const saved=window.__test.captureInputData();assert(saved.fchMethodMode==="advanced");window.FCH_APP.renderTool(id);assert(window.__test.restoreSavedInputs(saved),"Advanced saved input restore");window.FCH_APP.calculate();for(const [k,v] of Object.entries(wants))numeric(fields.get("toolResults").innerHTML,k,v);change("basic");assert(!fields.has(Object.keys(inputs)[0]));assert(!fields.get("saveResult").disabled);}
+ for(const [id,inputs,wants] of cases){const h=tool(id,inputs);for(const [k,v] of Object.entries(wants))numeric(h,k,v);const saved=window.__test.captureInputData();assert(saved.fchMethodMode==="advanced");window.FCH_APP.renderTool(id);assert(window.__test.restoreSavedInputs(saved),"Advanced saved input restore");window.FCH_APP.calculate();for(const [k,v] of Object.entries(wants))numeric(fields.get("toolResults").innerHTML,k,v);change("basic");assert(!fields.has(Object.keys(inputs)[0]));assert(fields.get("saveResult").disabled);assert(fields.get("toolResults").innerHTML.includes("XXX"));}
  for(const [id,inputs] of [["break-even",{aMix:0}],["ratios",{equityOpen:0,equityClose:0}],["dcf",{advWacc:4,advGrowth:4}],["npv-irr",{advDiscount:-100}],["emi",{advPrincipal:1200,advRate:0,advMonths:12,prepayMonth:3,prepayAmount:901}],["emi",{advRate:""}]]){assert(/CHECK INPUTS/.test(tool(id,inputs)),id+" invalid");assert(fields.get("saveResult").disabled);}
  window.FCH_APP.renderTool("break-even");const legacy=window.__test.captureInputData();delete legacy.fchMethodMode;legacy.fixed="1000";assert(window.__test.restoreSavedInputs(legacy));assert(fields.get("fixed").value==="1000");
  return "6 known cases, 6 invalid cases, advanced snapshot roundtrip, Basic switch and legacy restore passed.";

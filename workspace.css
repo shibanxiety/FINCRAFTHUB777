@@ -1,0 +1,137 @@
+/* Shared surfaces and type */
+html[data-theme=dark] {
+ --bg:#081221;--bg-soft:#0c192c;--sidebar-face:#0e1c30;
+ --surface:#112138;--surface-raised:#172941;--surface-subtle:#14253c;--surface-steel:#21344c;
+ --card-face:var(--surface);--card-depth:none;--nav-hover:#192e47;--nav-selected:#154146;
+ --accent:#62e6cc;--accent-hover:#95f8df;--accent-soft:#15393e;--primary-on:#062521;
+ --line:#21354d;--line-strong:#435772;--muted:#afc0d4;--ink-soft:#d7e4f0;--ink:#f5f9ff;
+ --cost:#8eb7ff;--field:#1c304b;--field-edge:#617691;--output:#102b36
+}
+html[data-theme=light] {
+ --bg:#f2f6fa;--sidebar-face:#e7eef5;--nav-selected:#c9ede7;
+ --accent:#006c61;--accent-hover:#00554b;--accent-soft:#ccf2ec;
+ --cost:#325ed0;--field:#fff;--field-edge:#8090a4;--output:#e4f5f3
+}
+html[data-theme] {--fch-title:var(--fch-ui);--fch-numerals:var(--fch-ui)}
+#sidebar,body .topbar,#mainContent :is(.tool-card,.workbench-card,.recent-empty,.saved-row,.empty-state,.tool-glyph,.tool-title-glyph,.formula-card),body .topbar-right>* {
+ border:0!important;box-shadow:none!important
+}
+#mainContent .dashboard-heading {display:flex!important;align-items:center!important;position:relative;min-height:125px!important;padding:12px 0!important;margin:0!important}
+#mainContent .dashboard-heading h1,#mainContent .page-intro h1 {font:700 clamp(28px,3vw,42px)/1.16 var(--fch-ui)!important;letter-spacing:-.042em!important;margin:0!important}
+#mainContent .dashboard-heading p {margin:8px 0 0!important;font-size:15px!important}
+.trend {position:absolute;right:0;width:53%;height:100%;color:var(--accent);mask-image:linear-gradient(90deg,transparent,#000 30%,#000 82%,transparent);pointer-events:none}
+#mainContent .section-heading h2 {font:700 21px/1.3 var(--fch-ui)!important;letter-spacing:-.025em!important}
+#mainContent .tool-card {display:grid!important;grid-template-columns:32px 1fr!important;grid-template-rows:auto!important;gap:12px!important;align-content:start!important;padding:20px 16px!important;min-height:0!important;border-radius:14px!important}
+#mainContent .tool-card:hover {background:var(--nav-hover)!important}
+#mainContent .tool-card .tool-card-head {align-self:start!important}
+#mainContent .tool-card .tool-card-copy {grid-area:1/2!important}
+#mainContent .tool-card .tool-glyph {width:32px!important;height:32px!important;background:transparent!important}
+#mainContent .tool-card .tool-glyph svg {width:26px!important;height:26px!important}
+#mainContent .tool-card h3 {font:700 16px/1.32 var(--fch-ui)!important;letter-spacing:-.018em!important}
+#mainContent .tool-card p {font-size:13px!important;line-height:1.5!important}
+#mainContent .tool-card .tool-card-category,#mainContent .tool-card:not([data-tool-id="custom-formula"]) .tool-card-foot,#mainContent .section-note {display:none!important}
+#mainContent .tool-card .tool-card-foot {grid-area:2/2!important}
+#mainContent .workbench-card {min-height:104px!important}
+#mainContent .tool-card::after {display:none!important}
+/* Reading order follows the keyboard order on small screens. */
+#mainContent .tool-workspace .tool-main-card {
+ grid-template-columns:minmax(0, .95fr) minmax(0,1.05fr)!important;
+ grid-template-rows:auto auto auto!important;gap:20px 28px!important
+}
+#mainContent .tool-title-row {align-items:flex-start!important;padding:0!important}
+#mainContent .tool-title-row h1 {font:700 clamp(24px,2.3vw,34px)/1.16 var(--fch-ui)!important;letter-spacing:-.035em!important}
+#mainContent .tool-title-row p {font-size:14px!important;max-width:70ch}
+#mainContent .back-button {flex:none;margin-left:auto!important;align-self:flex-start;width:auto!important;min-height:36px!important;padding:4px!important;background:none!important;border:0!important;color:var(--accent)!important;font:600 13px/1.25 var(--fch-ui)!important;text-transform:none!important;box-shadow:none!important}
+#mainContent .back-button:hover {text-decoration:underline}
+.model-inputs {min-width:0;grid-area:2/1}
+#mainContent #toolForm {background:none!important;box-shadow:none!important;border:none!important;padding:0 3px 6px!important}
+#toolForm .fch-method-bar,#toolForm #fchMethodFields,#toolForm .form-section-label {border:0!important;background:none!important;padding:0!important}
+#toolForm::before,#fchMethodFields::before,#toolForm .fch-method-bar-heading,#toolForm .fch-method-hint,#toolForm .fch-method-button small {display:none!important}
+#toolForm .fch-method-actions {display:flex!important;align-items:center!important;gap:4px!important;flex-wrap:wrap}
+#toolForm .fch-method-button {width:auto!important;min-height:40px!important;min-width:0!important;border:0!important;padding:8px 14px!important;box-shadow:none!important;background:var(--surface)!important;color:var(--muted)!important}
+#toolForm .fch-method-button span {color:inherit!important;font:600 13px/1.3 var(--fch-ui)!important}
+#toolForm .fch-method-button.active {background:var(--accent-soft)!important;color:var(--accent)!important}
+#toolForm #fchFormulaForTool {margin-left:auto!important;background:none!important;padding:6px!important}
+#toolForm .fch-method-button:hover {color:var(--ink)!important}
+#toolForm .tool-form-grid .field label {font:500 14px/1.42 var(--fch-ui)!important}
+#toolForm .form-section-label {font:700 13px/1.35 var(--fch-ui)!important;letter-spacing:0!important;color:var(--muted)!important}
+#toolForm :is(input:not([type=checkbox],[type=radio]),select,textarea) {font:500 16px/1.4 var(--fch-ui)!important;background:var(--field)!important;border:1px solid var(--field-edge)!important;border-radius:8px!important;font-variant-numeric:tabular-nums!important}
+#toolForm input[type=number] {text-align:right;appearance:textfield}
+#toolForm input::-webkit-inner-spin-button {appearance:none}
+#mainContent :focus-visible {outline:2px solid var(--accent)!important;outline-offset:1px!important}
+#mainContent .model-inputs .tool-actions {display:flex!important;flex-wrap:wrap!important;margin-top:18px!important;gap:8px!important}
+#mainContent .tool-actions .button {font:600 14px/1.4 var(--fch-ui)!important;border:none!important;min-height:46px!important;text-transform:none!important;letter-spacing:0!important}
+#runCalculation {flex:1 1 auto!important}
+#saveResult:disabled {opacity:.55!important;cursor:default}
+#mainContent #toolResults.results-panel {grid-area:2/2!important;scroll-margin-top:80px;border:0!important;background:linear-gradient(145deg,var(--output),var(--surface))!important;border-radius:16px!important;padding:24px!important;box-shadow:none!important}
+#mainContent #toolResults .result-grid {gap:24px 20px!important;margin:20px 0!important}
+#mainContent #toolResults .result-metric {padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-width:0}
+#mainContent #toolResults .result-metric strong {color:var(--ink)!important;font:600 clamp(20px,1.7vw,27px)/1.25 var(--fch-ui)!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.025em!important;overflow-wrap:anywhere}
+#mainContent #toolResults .result-metric:first-child strong {color:var(--accent)!important}
+#mainContent #toolResults .result-metric small {font-size:14px!important;font-weight:500!important}
+#mainContent #toolResults :is(.result-note,.result-metric em) {font-size:13px!important;line-height:1.55!important}
+.pending-output {padding:32px 0;color:var(--muted);font:400 14px/1.5 var(--fch-ui)}
+.pending-output strong {color:var(--accent);font-size:32px;letter-spacing:.04em}
+.pending-output p {margin:6px 0}
+.crossing {margin:18px 0 0;font-weight:600;color:var(--ink)}
+.crossing svg {display:block;width:100%;max-height:180px}
+.crossing div {display:flex;justify-content:center;gap:22px}
+.crossing span::before {content:"";display:inline-block;width:16px;height:3px;margin:0 6px 3px 0;background:var(--accent)}
+.crossing span+span::before {background:var(--cost)}
+#mainContent .tool-main-card details.formula-card {grid-area:3/1/auto/-1!important;display:block!important;background:none!important;padding:0!important}
+.formula-card summary {cursor:pointer;font:600 15px/1.4 var(--fch-ui);padding:8px 0}
+.model-advice {color:var(--muted);font:400 12px/1.5 var(--fch-ui)}
+@media(min-width:1001px){
+ #mainContent .tool-main-card:has(#toolForm table,#toolForm textarea,#toolResults table) .model-inputs {grid-column:1/-1}
+ #mainContent .tool-main-card:has(#toolForm table,#toolForm textarea,#toolResults table) #toolResults.results-panel {grid-area:3/1/auto/-1!important}
+ #mainContent .tool-main-card:has(#toolForm table,#toolForm textarea,#toolResults table) details.formula-card {grid-row:4!important}
+}
+@media(max-width:1000px){
+ #mainContent .tool-workspace .tool-main-card {grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+ #mainContent #toolResults.results-panel {grid-area:3/1!important;padding:18px!important}
+ #mainContent .tool-main-card details.formula-card {grid-row:4!important}
+ .trend {width:38%}
+}
+@media(max-width:650px){
+ #mainContent .dashboard-heading {min-height:98px!important}
+ .trend {width:30%;height:44%;top:10px}
+ #mainContent .dashboard-heading p {font-size:13px!important}
+ #mainContent .tool-title-row {display:grid!important;grid-template-columns:1fr auto!important;gap:6px!important}
+ .tool-title-row .fch-tool-heading-copy {display:contents}
+ #mainContent .tool-title-row .tool-title-glyph {display:none!important}
+ .tool-title-row .tool-title-labels {grid-area:1/1;align-self:center}
+ #mainContent .tool-title-row :is(h1,p) {grid-column:1/-1}
+ #mainContent .tool-title-row .back-button {grid-area:1/2;min-height:44px!important;font-size:12px!important}
+ #toolForm .fch-method-button {padding:8px!important;min-height:44px!important}
+ #toolForm .fch-method-button span {font-size:12px!important}
+ #mainContent #runCalculation {flex-basis:100%!important}
+ #mainContent #toolResults .result-grid {grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .trace {stroke-dasharray:1;animation:draw-line .85s ease-out}
+ #toolResults .result-grid {animation:reveal .22s ease-out}
+}
+@keyframes draw-line {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes reveal {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+#mainContent .tool-workspace #toolResults .result-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr))!important}
+#mainContent #toolResults .result-metric strong {font-family:Arial,sans-serif!important;font-weight:500!important}
+#mainContent .tool-form-grid input[type=number] {font:500 17px/1.4 Arial,sans-serif!important;font-variant-numeric:tabular-nums!important}
+#mainContent .tool-title-row .tool-title-category {background:none!important;padding:0!important}
+#mainContent .tool-title-row .tool-title-glyph {background:none!important;width:32px!important}
+#mainContent .model-inputs .tool-actions .button:disabled {pointer-events:none}
+@media(max-width:440px){.trend{display:none}}
+#mainContent .directory-hero h1 {font:700 clamp(27px,3vw,38px)/1.2 var(--fch-ui)!important;letter-spacing:-.035em!important}
+#mainContent .directory-hero p {margin-top:5px!important}
+#mainContent .directory-filters .filter-chip {border:0!important;box-shadow:none!important;min-height:40px!important}
+#mainContent .quick-grid,#mainContent .directory-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))!important}
+@media(min-width:1380px){
+ #mainContent .quick-grid,#mainContent .directory-grid {grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:640px){
+ #mainContent .quick-grid,#mainContent .directory-grid {grid-template-columns:minmax(0,1fr)!important}
+ #mainContent .tool-card {padding:15px!important}
+}
+#toast.toast {background:var(--ink)!important;color:var(--bg)!important;border:0!important;pointer-events:none}
+#mainContent #toolResults.results-panel {scroll-margin-top:80px!important}
+@media(max-width:640px){#mainContent .dashboard-heading {justify-content:flex-start!important;text-align:left!important}}
