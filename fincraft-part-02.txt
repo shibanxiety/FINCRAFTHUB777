@@ -73,7 +73,7 @@ function shell(t,c){
   const panel=$("#toolResults");
   panel.focus({preventScroll:true});
   const rect=panel.getBoundingClientRect();
-  if(rect.top<58||rect.top>window.innerHeight*.55)panel.scrollIntoView({block:"start",behavior:"instant"});
+  if(rect.top<58||rect.top>window.innerHeight*.55)window.scrollBy({top:rect.top-76,behavior:"instant"});
  });
  $("#resetTool").addEventListener("click",()=>{const mode=$("#fchMethodMode")?.value||"basic";delete methodDrafts[mode];if(setMethodMode(t[0],mode,{remember:false,force:true})){awaitRun();toast("Sample inputs restored.")}else toast("Could not reset this method.")});
  $("#saveResult").addEventListener("click",saveResult);
