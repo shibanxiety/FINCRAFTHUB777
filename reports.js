@@ -44,30 +44,49 @@ function mount(panel,id,c,data){
  const bar=document.createElement("div");
  bar.className="report-actions";
  const msg=document.createElement("small");msg.setAttribute("role","status");
- let opts;
- if(model){
-  const d=document.createElement("details"),title=document.createElement("summary");
-  title.textContent="Export settings · "+c;opts=window.FCH_MODELS.options(c);
-  d.append(title,opts.box);bar.append(d)
+ const opts=model?window.FCH_MODELS.options(c):null;
+ const d=document.createElement("details"),heading=document.createElement("summary");
+ heading.textContent=model?"Export settings · "+c:"Report details";
+ const fields=opts?.box||document.createElement("div");
+ fields.className="report-settings";
+ function field(label,type){
+  const box=document.createElement("label"),el=document.createElement("input");
+  el.type=type;box.append(label,el);fields.append(box);return el
  }
+ const company=field("Company or client name (optional)","text");company.maxLength=100;
+ const logo=field("Company logo (optional)","file");logo.accept="image/png,image/jpeg";
+ const period=model?null:field("Period ending (optional)","date");
+ const review=model?field("Include filing review appendix","checkbox"):null;
+ d.append(heading,fields);bar.append(d);
  for(const [type,label] of [["pdf","Export PDF"],["xlsx","Export Excel"]]){
   const btn=document.createElement("button");btn.type="button";btn.textContent=label;
-  btn.onclick=()=>{
+  btn.onclick=async()=>{
    try{
     if(!bar.isConnected)return;
-    if(model)bar.querySelector("details").open=true;
+    if(model)d.open=true;
     const opt=opts?.read();if(model&&!opt)return;
     const date=new Date().toISOString().slice(0,10);
     const title=custom?data.name||"Custom formula":$(".tool-title-row h1").textContent;
     const mode=$("#fchMethodMode")?.value==="advanced"?"Advanced":"Simple";
     const unit=id==="chart-maker"&&$("#chartUnit,#xchartunit")?.value!=="money"?"Unit-neutral":c;
-    const report={title,id,date,code:c,info:custom?"Custom formula · "+(data.unit||"Unit-neutral"):mode+" · "+unit+" · "+panel.querySelector(".results-head span").textContent,sections:[]};
-    const number=n=>numeric(n,c);
+    const status=custom?"":panel.querySelector(".results-head span").textContent;
+    const report={title,id,date,code:c,company:company.value.trim(),end:opt?.end||period?.value,
+     advanced:mode==="Advanced",unit:custom?data.unit:unit,sections:[],opt,
+     warning:/GAP|CHECK|REVIEW|UNRECONCILED|MISMATCH|SHORTFALL/i.test(status)?status:""};
     if(model){
-     report.info+=" · "+opt.place+" · "+opt.entity+" · "+opt.standard+" · Year-end "+opt.end+" · Preparation worksheet only · Not for filing";
-     report.sections.push(...window.FCH_MODELS.build(id,opt,data,number));
-    }
-    if(custom){
+     const schedules=window.FCH_MODELS.build(id,opt,data,n=>numeric(n,c));
+     report.sections=schedules.filter(s=>s.title!=="Filing review"||review.checked);
+     const metrics=sections(panel,c)[0].rows;
+     if(id==="cost-sheet"){
+      const flat=report.sections[0];
+      const units=metrics.filter(([label])=>/unit|margin/i.test(label)).map(row=>row.slice(0,2));
+      if(units.length)report.sections.splice(1,0,{title:"Unit economics",head:["Measure","Value"],rows:units});
+      flat.rows=flat.rows.map(([key,v])=>[key==="Administration allocated by model"?"Administrative overheads":key,v]);
+     }else{
+      const extra=metrics.filter(([label])=>/EBITDA|Five-year/.test(label));
+      if(extra.length)report.sections.splice(3,0,{title:"Forecast summary",head:["Measure","Value","Detail"],rows:extra});
+     }
+    }else if(custom){
      report.sections.push({title:"Formula result",head:["Description","Value"],rows:[["Expression",data.expression],["Result",numeric(data.result,c,5)],["Unit",data.unit||"—"],...Object.entries(data.values).map(([key,v])=>[key,numeric(v,c,5)])]});
     }else{
      const svg=panel.querySelector(".result-note svg[viewBox]");
@@ -82,9 +101,13 @@ function mount(panel,id,c,data){
      report.sections.push(...sections(panel,c));
      if(id==="chart-maker"&&data)report.sections.push({title:"Chart data",head:["Category","Value"],rows:data.map(r=>[r.label,numeric(r.value,c,5)])});
     }
-    msg.textContent=type==="pdf"?"Choose Save as PDF in the print dialog.":"";
-    window.FCH_FILES.output(report,type)
+    msg.textContent="Preparing "+(type==="pdf"?"PDF":"workbook")+"…";btn.disabled=true;
+    if(logo.files[0])report.logo=await window.FCH_FILES.logo(logo.files[0]);
+    if(!bar.isConnected)return;
+    await window.FCH_FILES.output(report,type,()=>bar.isConnected);
+    msg.textContent="";
    }catch(e){msg.textContent=e.message||"Could not export. Check the report and try again."}
+   finally{btn.disabled=false}
   };
   bar.append(btn);
  }

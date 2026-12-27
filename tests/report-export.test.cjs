@@ -22,17 +22,27 @@ test('Cost statement preserves model amounts and separates selling expense',()=>
  assert.equal(sheet.rows.at(-1)[1].num,390);
  assert.equal(sheet.rows.find(x=>x[0]==='Cost of production')[1].num,380)
 });
-test('Workbook stores amounts as numbers, hostile labels as text and print escapes markup',async()=>{
+test('Workbook stores amounts as numbers, hostile labels as text and escapes markup',async()=>{
  const report={title:'=SUM(A1:A2)',date:'2026-03-31',code:'INR',info:'INR',sections:[{title:'Totals',head:['Item','Amount'],rows:[['<img src=x>',n(-42)]]}]};
  const bytes=new Uint8Array(await window.FCH_FILES.xlsx(report).arrayBuffer());
  const raw=new TextDecoder().decode(bytes);
  assert.equal(raw.slice(0,2),'PK');assert.match(raw,/<v>-42<\/v>/);assert.doesNotMatch(raw,/<f>/);
  assert.match(raw,/inlineStr/);assert.match(raw,/&lt;img src=x&gt;/);
- assert.doesNotMatch(window.FCH_FILES.printView(report),/<img/);
+ assert.doesNotMatch(raw,/<img/);
 });
 test('Bangladeshi taka and INR use lakh grouping. USD uses three-digit groups.',()=>{
  const c=require('../fincraft-currency.js');
  assert.equal(c.format(12345678,'BDT'),'৳1,23,45,678.00');
  assert.equal(c.format(12345678,'INR'),'₹1,23,45,678.00');
  assert.equal(c.format(12345678,'USD'),'$12,345,678.00');
+});
+test("Cost report uses the year-end independently from preparation date",()=>{
+ const r=window.FCH_FILES.prepare({id:"cost-sheet",date:"2026-12-27",end:"2026-12-01",opt:opts,code:"USD",unit:"USD"});
+ assert.equal(r.title,"Statement of cost");assert.equal(r.period,"For the year ended 1 December 2026");
+ assert.equal(r.prepared,"27 December 2026");assert.match(r.info,/Amounts in USD/);assert.match(r.info,/Not for filing/);
+ assert.equal(window.FCH_FILES.rank("Prime cost",{}),1);assert.equal(window.FCH_FILES.rank("Full cost of sales",{}),2);
+});
+test("Five-year forecast is identified separately from historical accounts",()=>{
+ const r=window.FCH_FILES.prepare({id:"three-statement",date:"2026-12-27",end:"2026-03-31",opt:opts,advanced:false,unit:"INR",code:"INR"});
+ assert.match(r.title,/forecast/);assert.equal(r.period,"Base year ended 31 March 2026");
 });

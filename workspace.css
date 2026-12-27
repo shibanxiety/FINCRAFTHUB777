@@ -154,3 +154,8 @@ html[data-theme] {--fch-title:var(--fch-ui);--fch-numerals:var(--fch-ui)}
 .report-settings input[hidden] {display:none}
 .report-settings .report-disclaimer {grid-column:1/-1;margin:0}
 @media(forced-colors:active){.grouped-input.grouped input+span{display:none!important}#mainContent .grouped-input.grouped input:not(:focus):not(:placeholder-shown){color:CanvasText!important}}
+#mainContent .report-settings input[type=file]{font-size:13px;overflow:hidden}
+#mainContent .report-settings input[type=file]::file-selector-button{border:0;border-radius:5px;background:var(--accent-soft);color:var(--accent);padding:6px;cursor:pointer}
+#mainContent .report-settings label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:9px}
+#mainContent .report-settings input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#mainContent .report-actions button:disabled{cursor:progress;opacity:.65}
