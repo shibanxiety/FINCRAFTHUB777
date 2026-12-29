@@ -6,6 +6,23 @@ if(!cfg||!window.supabase||typeof window.supabase.createClient!=="function"){
  console.error("FincraftHub platform services could not start: Supabase client/config unavailable.");
  return;
 }
+// Read the callback before the SDK consumes and removes its fragment.
+// A route or type alone never proves that a reset link was verified.
+function readAuthReturn(search="",hash=""){
+ const query=new URLSearchParams(search),fragment=new URLSearchParams(hash.slice(1));
+ const route=query.get("auth");
+ const error=[fragment,query].some(p=>p.has("error")||p.has("error_code")||p.has("error_description"));
+ const type=fragment.get("type")||query.get("type");
+ const recovery=route==="reset"||type==="recovery";
+ const token=fragment.get("access_token");
+ const credentials=fragment.has("access_token")||fragment.has("refresh_token");
+ return {route,error,recovery,credentials,
+  expected:recovery&&!error&&(!type||type==="recovery")&&fragment.get("refresh_token")?token:null};
+}
+function matchesRecovery(link,session){
+ return !!(link.expected&&session?.user?.id&&session.access_token===link.expected);
+}
+const arrival=readAuthReturn(window.location.search,window.location.hash);
 const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.fchSupabase=sb;
 const LEGACY_STORE="fch-saved-v1",SCOPED_STORE="fch-saved-v2:";
@@ -108,17 +125,30 @@ function renderAuthMode(mode){
  // Existing accounts may predate the current minimum for new passwords.
  if(login)pw.removeAttribute("minlength");else pw.minLength=8;
  $("#fchPasswordLabel").textContent=login?"Password":update?"New password":"Password (8 characters minimum)";
- $("#fchAuthSubmit").textContent=action;
+ $("#fchAuthSubmit").textContent=action;$("#fchAuthSubmit").disabled=authBusy;
  document.querySelectorAll("[data-auth-mode]").forEach(b=>{
   const active=b.dataset.authMode===authMode;
   b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
  });
  updateLegacyRecovery();
 }
+// Keep double clicks and reopening the dialog from sending another email.
+let nextResetAt=0,resetTimer;
+function resetCooldown(){
+ if(authMode!=="forgot"||!$("#fchAuthBackdrop").open)return false;
+ const remaining=Math.ceil((nextResetAt-Date.now())/1000);
+ const submit=$("#fchAuthSubmit");
+ if(remaining<=0){
+  submit.textContent=authViews.forgot[2];submit.disabled=authBusy;return false
+ }
+ submit.textContent="Send again in "+remaining+"s";submit.disabled=true;
+ clearTimeout(resetTimer);resetTimer=setTimeout(resetCooldown,1000);
+ return true
+}
 function showAuth(mode){
  accountMarkup();const el=$("#fchAuthBackdrop");
  renderAuthMode(mode);
- el.classList.remove("fch-hidden");if(!el.open)el.showModal();
+ el.classList.remove("fch-hidden");if(!el.open)el.showModal();resetCooldown();
  $(authMode==="account"?"#fchAuthClose":authMode==="update"?"#fchPassword":"#fchEmail").focus();
 }
 function hideAuth(){
@@ -143,12 +173,13 @@ function authError(err){
  if(code==="same_password")return "Choose a different password from your current one.";
  if(code==="weak_password")return "Choose a stronger password with at least 8 characters.";
  if(code==="reauthentication_needed")return "Please sign in again or request a fresh reset link.";
- if(err?.status===429||code==="over_email_send_rate_limit")return "Too many attempts. Wait a few minutes before trying again.";
+ if(code==="over_email_send_rate_limit"||err?.status===429&&authMode==="forgot")return "Email limit reached. No new link was sent. Check the latest email or try again later.";
+ if(err?.status===429)return "Too many attempts. Wait a few minutes before trying again.";
  if(err?.name==="AuthRetryableFetchError"||err instanceof TypeError)return "Couldn’t reach the sign-in service. Check your connection and try again.";
  return "Couldn’t complete this request. Please try again or use a fresh email link.";
 }
 async function performAuth(action){
- if(authBusy)return;
+ if(authBusy||(action==="forgot"&&resetCooldown()))return;
  const email=$("#fchEmail").value.trim(),password=$("#fchPassword").value,owner=authOwner;
  if(!owner&&!$("#fchEmail").reportValidity())return;
  if(action==="update"&&password!==$("#fchConfirm").value){authMessage("Passwords don’t match. Enter the same new password twice.","error");return}
@@ -165,8 +196,9 @@ async function performAuth(action){
   }else if(action==="login"){
    response=await sb.auth.signInWithPassword({email,password});
   }else if(action==="forgot"){
-   response=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirect});
-   notice="If an account matches, check your inbox and spam folder for a password reset link. Use the newest email.";
+   response=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirect+"?auth=reset"});
+   if(!response.error||response.error.status===429)nextResetAt=Date.now()+60000;
+   notice="If this email matches an account, a reset link is on its way. Check spam if it doesn’t arrive.";
   }else if(action==="resend"){
    response=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:redirect}});
    notice="If confirmation is pending, check your inbox and spam folder for the latest link.";
@@ -188,13 +220,23 @@ async function performAuth(action){
    hideAuth();toastNotice("Signed in.");return
   }
   if(!$("#fchAuthBackdrop").open)return;
+  if(action==="forgot"&&authMode==="forgot"){
+   $("#fchAuthTitle").textContent="Check your email";
+   $("#fchAuthCopy").textContent="Open the newest reset link once. You’ll be asked to choose and confirm your new password.";
+  }
   if(action==="signup")renderAuthMode("login");
   if(action==="update"&&currentUser?.id===owner)renderAuthMode("account");
   authMessage(notice,"success");
  }catch(err){
-  if($("#fchAuthBackdrop").open)authMessage(authError(err),"error");
+  if($("#fchAuthBackdrop").open){
+   if(action==="forgot"&&authMode==="forgot"){
+    $("#fchAuthTitle").textContent=authViews.forgot[0];
+    $("#fchAuthCopy").textContent=authViews.forgot[1];
+   }
+   authMessage(authError(err),"error");
+  }
  }finally{
-  authBusy=false;buttons.forEach(b=>b.disabled=false)
+  authBusy=false;buttons.forEach(b=>b.disabled=false);resetCooldown()
  }
 }
 function patchSavedRow(id,patch,uid){const a=localRows(uid),i=a.findIndex(x=>x.id===id);if(i>=0){a[i]=Object.assign({},a[i],patch);setLocalRows(a,uid)}}
@@ -559,44 +601,60 @@ function toastNotice(text){
 document.addEventListener("click",capturePendingSave,true);
 document.addEventListener("click",capturePendingDelete,true);
 bindWorkspaceClicks();
-const route=new URLSearchParams(window.location.search).get("auth");
-function emailReturn(){
- const params=new URLSearchParams(location.hash.slice(1));
- const error=params.has("error")||params.has("error_code");
- const tokens=params.has("access_token")&&params.has("refresh_token");
- return {error,tokens,recovery:tokens&&params.get("type")==="recovery"};
-}
-const arrival=emailReturn();
-// Navigating to a link in this same tab may only change the hash. Let the
-// SDK process that new callback on startup, as it would in a fresh tab.
+// A legacy link opened in an existing tab may only change its fragment.
 window.addEventListener("hashchange",()=>{
- const link=emailReturn();
- if(link.tokens||link.error)location.reload();
+ const link=readAuthReturn("",location.hash);
+ if(link.credentials||link.error||link.recovery)location.reload();
 });
-function initialScreen(){
- if(arrival.error||(arrival.tokens&&emailReturn().tokens)){
-  history.replaceState(history.state,"",location.pathname+location.search);
-  showAuth("login");authMessage("This email link is invalid or expired. Request a fresh link and open the newest email.","error");
- }else if(!currentUser&&(route==="forgot"||route==="login"||window.fchAccountRequested))showAuth(route==="forgot"?"forgot":"login");
- if(route==="login"||route==="forgot")history.replaceState(history.state,"",location.pathname);
+function initialScreen(session){
+ const {route,error,recovery,credentials}=arrival;
+ const verified=matchesRecovery(arrival,session);
+ // An early empty session may precede the local recovery notification.
+ // Keep the comparison value only during that short startup window.
+ if(arrival.expected&&!session?.user)setTimeout(()=>{arrival.expected=null},10000);
+ else arrival.expected=null;
+ if(recovery||error||credentials||route==="login"||route==="forgot"){
+  const clean=new URL(location.href);
+  for(const key of ["auth","error","error_code","error_description","type","access_token","refresh_token"])clean.searchParams.delete(key);
+  if(recovery||error||credentials)clean.hash="";
+  history.replaceState(history.state,"",clean.pathname+clean.search+clean.hash);
+ }
+ if(verified){showAuth("update");return}
+ if(error||recovery||(credentials&&!session?.user)){
+  if(currentUser){
+   showAuth("account");
+   authMessage("This link couldn’t be verified. Check the signed-in email above before changing its password. For another account, sign out first.","error");
+  }else{
+   showAuth("forgot");
+   $("#fchAuthTitle").textContent="Reset link unavailable";
+   $("#fchAuthCopy").textContent="This link is incomplete, expired or already used. Request a new link below, then open only the newest email.";
+  }
+  return;
+ }
+ if(!currentUser&&(route==="forgot"||route==="login"||window.fchAccountRequested))showAuth(route==="forgot"?"forgot":"login");
 }
-sb.auth.onAuthStateChange((event,session)=>{
- // Keep this callback synchronous. The SDK still holds its session lock.
+function applySession(session,event){
  const initial=!authObserved,previous=currentUser?.id;
  authObserved=true;acceptSession(session,{initial});
- const open=$("#fchAuthBackdrop").open;
- if(event==="PASSWORD_RECOVERY"&&session?.user&&arrival.recovery){
-  arrival.recovery=false;showAuth("update");return
+ if(initial){initialScreen(session);return}
+ if(arrival.expected&&session?.user){
+  const lateRecovery=event==="PASSWORD_RECOVERY"&&matchesRecovery(arrival,session);
+  arrival.expected=null;
+  if(lateRecovery){showAuth("update");return}
  }
- if(initial)initialScreen();
- if(open&&previous!==currentUser?.id)hideAuth();
+ if($("#fchAuthBackdrop").open&&previous!==currentUser?.id)hideAuth();
+}
+sb.auth.onAuthStateChange((event,session)=>{
+ // The SDK may deliver INITIAL_SESSION before PASSWORD_RECOVERY.
+ // Match the SDK session to this tab's link, without waiting for a second event.
+ applySession(session,event);
 });
 sb.auth.getSession().then(({data,error})=>{
  if(error)throw error;
- if(!authObserved){authObserved=true;acceptSession(data?.session||null,{initial:true});initialScreen()}
+ if(!authObserved)applySession(data?.session||null);
 }).catch(()=>{
- if(!authObserved){authObserved=true;acceptSession(null,{initial:true});initialScreen()}
- if($("#fchAuthBackdrop").open)authMessage("Couldn’t restore your session. Please sign in again.","error");
+ if(!authObserved)applySession(null);
+ if(!arrival.recovery&&!arrival.error&&$("#fchAuthBackdrop").open)authMessage("Couldn’t restore your session. Please sign in again.","error");
 });
 window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb,getLocalSaved:()=>localRows(),setLocalSaved:rows=>setLocalRows(rows),hasSessionCandidate:()=>!!currentUser?.id};
 })();

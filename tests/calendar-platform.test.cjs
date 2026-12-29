@@ -25,7 +25,7 @@ async function runTests(source,primitives={}){
  const consoleStub={warn(){},error(){}},notices=[];
  // Expose the actual private functions in a test-only copy before the browser bootstrap.
  const marker="\nbindAuth();\n";const idx=source.lastIndexOf(marker);if(idx<0)throw Error("Calendar bootstrap marker not found");
- const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,showAuth,hideAuth,renderAuthMode,performAuth,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
+ const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,showAuth,hideAuth,renderAuthMode,performAuth,readAuthReturn,matchesRecovery,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
  const api=new Function("window","document","localStorage","toastNotice","console","TextEncoder","URL","setTimeout","Blob","return "+hook.trim()+"\n})();")(window,document,localStorage,x=>notices.push(x),consoleStub,Encoder,TestURL,fn=>{scheduled.push(fn)},TestBlob);
  return await exercise(api);
  async function exercise(api){
@@ -57,7 +57,15 @@ async function runTests(source,primitives={}){
   check("login trims email and preserves password whitespace",requests[0].email==="someone@example.invalid"&&requests[0].password===" test ");
   check("invalid credentials offer a password reset",backdrop.open&&message.textContent.includes("reset your password"));
   api.showAuth("forgot");await api.performAuth("forgot");
-  check("recovery keeps email, clears password and redirects to this app",requests[1].address==="someone@example.invalid"&&requests[1].redirectTo===window.location.origin+"/"&&!password.value);
+  check("recovery keeps email, clears password and redirects to this app",requests[1].address==="someone@example.invalid"&&requests[1].redirectTo===window.location.origin+"/?auth=reset"&&!password.value);
+  await api.performAuth("forgot");
+  check("repeated reset submissions are paused",requests.length===2);
+  const callback="#type=recovery&access_token=fixture&refresh_token=other";
+  const recovered={access_token:"fixture",user:{id:"owner"}};
+  check("legacy and dedicated reset callbacks match the returned session",["","?auth=reset"].every(q=>api.matchesRecovery(api.readAuthReturn(q,callback),recovered)));
+  check("a reset route cannot authorize an existing session",!api.matchesRecovery(api.readAuthReturn("?auth=reset",""),recovered));
+  check("a different session cannot satisfy a reset link",!api.matchesRecovery(api.readAuthReturn("",callback),{...recovered,access_token:"unrelated"}));
+  check("query and fragment errors prevent password updates",!api.matchesRecovery(api.readAuthReturn("?error=expired",callback),recovered)&&api.readAuthReturn("","#error_code=otp_expired").error);
   api.showAuth("login");await api.performAuth("link");
   check("email sign-in never registers a new account",requests[2].options.shouldCreateUser===false);
   api.showAuth("signup");password.value="fixture-only";await api.performAuth("signup");
