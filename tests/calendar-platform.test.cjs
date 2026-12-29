@@ -6,7 +6,7 @@ const path=require("node:path");
 
 async function runTests(source,primitives={}){
  const {TextEncoder:Encoder=TextEncoder,URL:URLImpl=URL}=primitives;
- const makeNode=()=>({autocomplete:"",innerHTML:"",dataset:{},listeners:{},addEventListener(n,fn){this.listeners[n]=fn},querySelector(s){return s===".fch-calendar-page"&&this.innerHTML.includes('class="fch-calendar-page"')?this:null},querySelectorAll(){return []},setAttribute(){},focus(){},classList:new class{constructor(){this.classes=new Set()}toggle(name,force){const on=force===undefined?!this.classes.has(name):force;on?this.classes.add(name):this.classes.delete(name);return on}add(name){this.classes.add(name)}remove(name){this.classes.delete(name)}contains(name){return this.classes.has(name)}}});
+ const makeNode=()=>({autocomplete:"",innerHTML:"",dataset:{},listeners:{},addEventListener(n,fn){this.listeners[n]=fn},querySelector(s){return s===".fch-calendar-page"&&this.innerHTML.includes('class="fch-calendar-page"')?this:null},querySelectorAll(){return []},setAttribute(){},removeAttribute(){},scrollIntoView(){},reportValidity(){return true},showModal(){this.open=true},close(){this.open=false},focus(){},classList:new class{constructor(){this.classes=new Set()}toggle(name,force){const on=force===undefined?!this.classes.has(name):force;on?this.classes.add(name):this.classes.delete(name);return on}add(name){this.classes.add(name)}remove(name){this.classes.delete(name)}contains(name){return this.classes.has(name)}}});
  const nodes=new Map();
  const document={querySelector(s){if(!nodes.has(s))nodes.set(s,makeNode());return nodes.get(s)},querySelectorAll(){return []},documentElement:{dataset:{theme:"light"}},activeElement:null,body:{appendChild(){}},createElement(){return {href:"",download:"",click(){downloads.push({name:this.download,href:this.href})},remove(){}}}};
  const queryLog=[],viewChanges=[],scheduled=[],downloads=[],exportedBlobs=[];
@@ -19,13 +19,13 @@ async function runTests(source,primitives={}){
   insert(x){this.info.insert=x;return this}delete(){this.info.delete=true;return this}
   single(){return this}maybeSingle(){return this}limit(){return this}then(resolve,reject){return Promise.resolve(respond(this.info)).then(resolve,reject)}
  }
- const sb={from(table){return new Query(table)}},window={FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},FCH_FORMULA:{authChanged(options){viewChanges.push("formula-cleared");viewChanges.push(options?.clearContext?"source-cleared":"source-preserved")}},confirm(){return true}};
+ const sb={from(table){return new Query(table)}},window={location:{origin:"https://workspace.invalid"},FCH_CONFIG:{supabaseUrl:"https://example.invalid",supabasePublishableKey:"test"},supabase:{createClient(){return sb}},FCH_APP:{openPage(p){viewChanges.push(p)},refreshSavedView(){viewChanges.push("refresh")}},FCH_FORMULA:{authChanged(options){viewChanges.push("formula-cleared");viewChanges.push(options?.clearContext?"source-cleared":"source-preserved")}},confirm(){return true}};
  const TestURL=class extends URLImpl{static createObjectURL(blob){exportedBlobs.push(blob);return "blob:test"}static revokeObjectURL(){}};class TestBlob{constructor(parts,options){this.parts=parts;this.type=options?.type}}
  const storage=new Map(),localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
  const consoleStub={warn(){},error(){}},notices=[];
  // Expose the actual private functions in a test-only copy before the browser bootstrap.
  const marker="\nbindAuth();\n";const idx=source.lastIndexOf(marker);if(idx<0)throw Error("Calendar bootstrap marker not found");
- const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,showAuth,hideAuth,renderAuthMode,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
+ const hook=source.slice(0,idx)+'\nreturn {calendarSpan,validDate,shiftDate,isVerified,isUnderReview,allDayEvents,eventsForDate,monthEvents,buildCalendarFile,exportableMonthEvents,loadCalendarData,openCalendar,navigateToDate,renderCalendar,addPersonalEvent,deletePersonalEvent,statusText,calendarMarkup,localRows,setLocalRows,scopeKey,legacyArchiveAvailable,legacyRaw,exportLegacyArchive,showAuth,hideAuth,renderAuthMode,performAuth,insertCalculation,syncSaved,acceptSession,setState(v){if("month" in v)calendarMonth=v.month;if("selected" in v)selectedDate=v.selected;if("country" in v)countryCode=v.country;if("user" in v)currentUser=v.user;if("public" in v)publicEvents=v.public;if("personal" in v)personalEvents=v.personal;if("type" in v)calendarTypeFilter=v.type;if("status" in v)calendarStatusFilter=v.status;if("draft" in v)eventDraft=v.draft},getState(){return {calendarBusy,publicEvents,personalEvents,selectedDate,calendarMonth,calendarError,publicError,personalError}}};\n';
  const api=new Function("window","document","localStorage","toastNotice","console","TextEncoder","URL","setTimeout","Blob","return "+hook.trim()+"\n})();")(window,document,localStorage,x=>notices.push(x),consoleStub,Encoder,TestURL,fn=>{scheduled.push(fn)},TestBlob);
  return await exercise(api);
  async function exercise(api){
@@ -42,6 +42,35 @@ async function runTests(source,primitives={}){
   api.showAuth("login");
   check("reopening restores login password mode",password.autocomplete==="current-password"&&document.querySelector("#fchNameField").classList.contains("fch-hidden")&&!backdrop.classList.contains("fch-hidden"));
   api.hideAuth();
+  const email=document.querySelector("#fchEmail"),message=document.querySelector("#fchAuthMessage");
+  const requests=[];
+  sb.auth={
+   async signInWithPassword(input){requests.push(input);return {error:{code:"invalid_credentials"}}},
+   async signUp(){return {data:{user:{identities:[]},session:null}}},
+   async resetPasswordForEmail(address,options){requests.push({address,...options});return {}},
+   async signInWithOtp(input){requests.push(input);return {}},
+   async getUser(){return {data:{user:{id:"other-owner"}}}},
+   async updateUser(){requests.push("updated");return {}}
+  };
+  api.showAuth("login");email.value=" someone@example.invalid ";password.value=" test ";
+  await api.performAuth("login");
+  check("login trims email and preserves password whitespace",requests[0].email==="someone@example.invalid"&&requests[0].password===" test ");
+  check("invalid credentials offer a password reset",backdrop.open&&message.textContent.includes("reset your password"));
+  api.showAuth("forgot");await api.performAuth("forgot");
+  check("recovery keeps email, clears password and redirects to this app",requests[1].address==="someone@example.invalid"&&requests[1].redirectTo===window.location.origin+"/"&&!password.value);
+  api.showAuth("login");await api.performAuth("link");
+  check("email sign-in never registers a new account",requests[2].options.shouldCreateUser===false);
+  api.showAuth("signup");password.value="fixture-only";await api.performAuth("signup");
+  check("signup without a session avoids claiming an account was created",message.textContent.includes("confirmation link")&&!/account created/i.test(message.textContent)&&!password.value);
+  api.setState({user:{id:"owner"}});api.showAuth("update");
+  password.value="fixture-only";const confirm=document.querySelector("#fchConfirm");confirm.value="mismatch";
+  await api.performAuth("update");
+  check("new passwords must match",message.textContent.includes("don’t match")&&requests.length===3);
+  confirm.value=password.value;await api.performAuth("update");
+  check("a changed account blocks password updates",requests.length===3&&message.textContent.includes("expired"));
+  sb.auth.getUser=async()=>({data:{user:{id:"owner"}}});await api.performAuth("update");
+  check("verified owner can save, then both password fields clear",requests[3]==="updated"&&!password.value&&!confirm.value);
+  api.hideAuth();api.setState({user:null});
   const current=new Date(2026,11,1),unverified={event_id:"review",event_date:"2026-12-12",title:"Potential deadline",event_kind:"deadline",verification_status:"source_found",publication_status:"source_found"};
   const verified={event_id:"holiday",event_date:"2026-12-12",title:"Verified holiday",event_kind:"holiday",verification_status:"verified",publication_status:"published",description:"Comma, semicolon; new\nline",source_url:"https://example.invalid/holiday"};
   const personal={id:"private-1",title:"Private note",start_date:"2026-12-11",end_date:"2026-12-12",all_day:true,description:"Notes"};

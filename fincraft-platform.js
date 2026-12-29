@@ -28,12 +28,175 @@ function exportLegacyArchive(){
  const url=URL.createObjectURL(new Blob([raw],{type:ext==="json"?"application/json":"text/plain"})),a=document.createElement("a");a.href=url;a.download="fincrafthub-legacy-device-archive."+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  toastNotice("Legacy history exported locally; it has not been uploaded.");
 }
-function accountMarkup(){if($("#fchAuthBackdrop"))return;const el=document.createElement("div");el.id="fchAuthBackdrop";el.className="fch-auth-backdrop fch-hidden";el.innerHTML='<section class="fch-auth-panel" role="dialog" aria-modal="true" aria-labelledby="fchAuthTitle"><button type="button" class="fch-auth-close" id="fchAuthClose" aria-label="Close">×</button><div class="fch-auth-kicker">FINCRAFTHUB / ACCOUNT</div><h2 class="fch-auth-title" id="fchAuthTitle">Your finance workspace.</h2><p class="fch-auth-copy" id="fchAuthCopy">Sign in to sync saved calculations and keep your calendar tools connected.</p><div class="fch-auth-tabs"><button type="button" data-auth-mode="login">SIGN IN</button><button type="button" data-auth-mode="signup">CREATE ACCOUNT</button></div><form id="fchAuthForm"><div class="fch-auth-field fch-hidden" id="fchNameField"><label for="fchFullName">FULL NAME</label><input id="fchFullName" autocomplete="name" maxlength="120"></div><div class="fch-auth-field"><label for="fchEmail">EMAIL ADDRESS</label><input id="fchEmail" type="email" autocomplete="email" required></div><div class="fch-auth-field" id="fchPasswordField"><label for="fchPassword">PASSWORD</label><input id="fchPassword" type="password" autocomplete="current-password" minlength="8"></div><button class="fch-auth-submit" id="fchAuthSubmit" type="submit">SIGN IN ↗</button></form><button type="button" class="fch-auth-magic" id="fchMagicLink">SEND A SECURE EMAIL SIGN-IN LINK</button><button type="button" class="fch-auth-magic fch-hidden" id="fchLegacyExport">EXPORT LEGACY DEVICE HISTORY (.JSON)</button><p class="fch-auth-message" id="fchAuthMessage" role="status"></p><p class="fch-auth-foot">Your account is shared with ReguCalendar through the existing Supabase identity. Account calculations sync only to your own account. Guest calculations and older device history are not uploaded automatically. Sign in before saving a calculation you want synced.</p></section>';document.body.appendChild(el)}
-function authMessage(msg,type){const n=$("#fchAuthMessage");if(n){n.textContent=msg||"";n.className="fch-auth-message"+(type?" "+type:"")}}
-function renderAuthMode(mode){authMode=mode==="signup"?"signup":"login";$("#fchAuthTitle").textContent=authMode==="signup"?"Create your workspace.":"Your finance workspace.";$("#fchAuthCopy").textContent=authMode==="signup"?"Use your existing email identity or create a new FincraftHub account.":"Sign in to sync saved calculations and keep your calendar tools connected.";$("#fchNameField").classList.toggle("fch-hidden",authMode!=="signup");$("#fchPasswordField").classList.remove("fch-hidden");$("#fchPassword").required=true;$("#fchPassword").autocomplete=authMode==="signup"?"new-password":"current-password";$("#fchAuthSubmit").textContent=authMode==="signup"?"CREATE ACCOUNT ↗":"SIGN IN ↗";document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.toggle("active",b.dataset.authMode===authMode));authMessage("")}
-function showAuth(mode){accountMarkup();$("#fchAuthForm").classList.remove("fch-hidden");document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";renderAuthMode(mode||"login");updateLegacyRecovery();$("#fchAuthBackdrop").classList.remove("fch-hidden");setTimeout(()=>$("#fchEmail").focus(),50)}
-function hideAuth(){$("#fchAuthBackdrop")?.classList.add("fch-hidden")}
-function updateAccountButton(){const b=$("#accountButton");if(!b)return;if(currentUser){const label=(currentUser.email||"Account").split("@")[0];b.textContent=(label[0]||"U").toUpperCase();b.title=currentUser.email+" · Account settings";b.setAttribute("aria-label","Account: "+currentUser.email);b.dataset.signedIn="true"}else{b.textContent="S";b.title="Sign in to FincraftHub";b.setAttribute("aria-label","Sign in to FincraftHub");b.dataset.signedIn="false"}}
+let authBusy=false,authOwner=null;
+const authViews={
+ login:["Sign in","FincraftHub and ReguCalendar share one account.","Sign in"],
+ signup:["Create account","FincraftHub and ReguCalendar share one account.","Create account"],
+ forgot:["Reset password","Enter your account email. Open the reset link in your inbox to choose a new password.","Send reset link"],
+ update:["Set new password","Use at least 8 characters for your new password.","Save new password"],
+ account:["Your account","",""]
+};
+function accountMarkup(){
+ if($("#fchAuthBackdrop"))return;
+ const el=document.createElement("dialog");
+ el.id="fchAuthBackdrop";el.className="fch-auth-backdrop fch-hidden";
+ el.setAttribute("aria-labelledby","fchAuthTitle");
+ el.innerHTML=`<section class="fch-auth-panel">
+ <button type="button" class="fch-auth-close" id="fchAuthClose" aria-label="Close">×</button>
+ <div class="fch-auth-kicker">FincraftHub</div>
+ <h2 class="fch-auth-title" id="fchAuthTitle">Sign in</h2>
+ <p class="fch-auth-copy" id="fchAuthCopy"></p>
+ <div class="fch-auth-tabs">
+  <button type="button" data-auth-mode="login">Sign in</button>
+  <button type="button" data-auth-mode="signup">Create account</button>
+ </div>
+ <form id="fchAuthForm" method="post">
+  <div class="fch-auth-field" id="fchNameField"><label for="fchFullName">Full name (optional)</label><input id="fchFullName" autocomplete="name" maxlength="120"></div>
+  <div class="fch-auth-field" id="fchEmailField"><label for="fchEmail">Email address</label><input id="fchEmail" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required></div>
+  <div class="fch-auth-field" id="fchPasswordField">
+   <label for="fchPassword" id="fchPasswordLabel">Password</label>
+   <div class="auth-secret"><input id="fchPassword" name="password" type="password" autocomplete="current-password" required><button id="fchReveal" type="button" aria-controls="fchPassword">Show</button></div>
+   <button class="auth-link" id="fchForgot" type="button">Forgot password?</button>
+  </div>
+  <div class="fch-auth-field" id="fchConfirmField"><label for="fchConfirm">Confirm new password</label><input id="fchConfirm" type="password" autocomplete="new-password" required></div>
+  <button class="fch-auth-submit" id="fchAuthSubmit" type="submit">Sign in</button>
+ </form>
+ <p class="fch-auth-message" id="fchAuthMessage" role="status" aria-live="polite"></p>
+ <button type="button" class="fch-auth-magic" id="fchMagicLink">Email me a sign-in link</button>
+ <button type="button" class="auth-link" id="fchResend">Resend confirmation email</button>
+ <button type="button" class="auth-link" id="fchBack">Back to sign in</button>
+ <button type="button" class="fch-auth-magic" id="fchChangePassword">Set or change password</button>
+ <button type="button" class="fch-auth-magic" id="fchSignOut">Sign out</button>
+ <button type="button" class="fch-auth-magic fch-hidden" id="fchLegacyExport">Export legacy device history (.json)</button>
+ </section>`;
+ document.body.appendChild(el);
+}
+function authMessage(msg,type){
+ const n=$("#fchAuthMessage");
+ n.textContent=msg||"";n.className="fch-auth-message"+(type?" "+type:"");
+ if(msg&&$("#fchAuthBackdrop").open)n.scrollIntoView({block:"nearest"});
+}
+function reveal(on){
+ $("#fchPassword").type=on?"text":"password";
+ $("#fchReveal").textContent=on?"Hide":"Show";
+ $("#fchReveal").setAttribute("aria-label",on?"Hide password":"Show password");
+}
+function clearSecrets(){
+ $("#fchPassword").value="";$("#fchConfirm").value="";reveal(false);
+}
+function renderAuthMode(mode){
+ const signed=!!currentUser;
+ authMode=signed?(mode==="update"?"update":"account"):(["signup","forgot"].includes(mode)?mode:"login");
+ authOwner=currentUser?.id||null;
+ clearSecrets();authMessage("");
+ const login=authMode==="login",signup=authMode==="signup",update=authMode==="update",account=authMode==="account";
+ const [title,copy,action]=authViews[authMode];
+ $("#fchAuthTitle").textContent=title;
+ $("#fchAuthCopy").textContent=signed?[currentUser.email,copy].filter(Boolean).join(" · "):copy;
+ const visible=(s,on)=>$(s).classList.toggle("fch-hidden",!on);
+ visible(".fch-auth-tabs",login||signup);visible("#fchAuthForm",!account);
+ visible("#fchNameField",signup);visible("#fchEmailField",!signed);
+ visible("#fchPasswordField",login||signup||update);visible("#fchConfirmField",update);
+ visible("#fchForgot",login);visible("#fchMagicLink",login);visible("#fchResend",login);
+ visible("#fchBack",authMode==="forgot"||update);visible("#fchSignOut",account);
+ visible("#fchChangePassword",account);
+ $("#fchBack").textContent=update?"Back to account":"Back to sign in";
+ $("#fchEmail").disabled=signed;$("#fchFullName").disabled=!signup;
+ $("#fchConfirm").disabled=!update;
+ const pw=$("#fchPassword");pw.disabled=!(login||signup||update);pw.required=!pw.disabled;
+ pw.autocomplete=login?"current-password":"new-password";
+ // Existing accounts may predate the current minimum for new passwords.
+ if(login)pw.removeAttribute("minlength");else pw.minLength=8;
+ $("#fchPasswordLabel").textContent=login?"Password":update?"New password":"Password (8 characters minimum)";
+ $("#fchAuthSubmit").textContent=action;
+ document.querySelectorAll("[data-auth-mode]").forEach(b=>{
+  const active=b.dataset.authMode===authMode;
+  b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+ });
+ updateLegacyRecovery();
+}
+function showAuth(mode){
+ accountMarkup();const el=$("#fchAuthBackdrop");
+ renderAuthMode(mode);
+ el.classList.remove("fch-hidden");if(!el.open)el.showModal();
+ $(authMode==="account"?"#fchAuthClose":authMode==="update"?"#fchPassword":"#fchEmail").focus();
+}
+function hideAuth(){
+ const el=$("#fchAuthBackdrop");if(!el)return;
+ clearSecrets();$("#fchEmail").value="";$("#fchFullName").value="";
+ el.close();el.classList.add("fch-hidden");
+}
+function updateAccountButton(){
+ const b=$("#accountButton");if(!b)return;
+ const signed=!!currentUser;
+ b.textContent=signed?(currentUser.email||"Account")[0].toUpperCase():"Sign in";
+ b.title=signed?currentUser.email+" · Account settings":"Sign in to FincraftHub";
+ b.setAttribute("aria-label",signed?"Account: "+currentUser.email:"Sign in to FincraftHub");
+ b.dataset.signedIn=String(signed)
+}
+function authError(err){
+ const code=err?.code;
+ if(code==="invalid_credentials"||/invalid login credentials/i.test(err?.message))return "Email or password didn’t match. Check the address or reset your password. Signing up again won’t change it.";
+ if(code==="email_not_confirmed")return "Confirm your email before signing in. Check your inbox and spam folder, or resend the confirmation below.";
+ if(code==="user_already_exists"||code==="email_exists")return "Try signing in or resetting your password instead.";
+ if(code==="otp_expired"||code==="session_expired")return "This link or session expired. Request a fresh link and use the most recent email.";
+ if(code==="same_password")return "Choose a different password from your current one.";
+ if(code==="weak_password")return "Choose a stronger password with at least 8 characters.";
+ if(code==="reauthentication_needed")return "Please sign in again or request a fresh reset link.";
+ if(err?.status===429||code==="over_email_send_rate_limit")return "Too many attempts. Wait a few minutes before trying again.";
+ if(err?.name==="AuthRetryableFetchError"||err instanceof TypeError)return "Couldn’t reach the sign-in service. Check your connection and try again.";
+ return "Couldn’t complete this request. Please try again or use a fresh email link.";
+}
+async function performAuth(action){
+ if(authBusy)return;
+ const email=$("#fchEmail").value.trim(),password=$("#fchPassword").value,owner=authOwner;
+ if(!owner&&!$("#fchEmail").reportValidity())return;
+ if(action==="update"&&password!==$("#fchConfirm").value){authMessage("Passwords don’t match. Enter the same new password twice.","error");return}
+ if((action==="signup"||action==="update")&&password.length<8){authMessage("Use at least 8 characters.","error");return}
+ const buttons=$("#fchAuthBackdrop").querySelectorAll("button:not(#fchAuthClose)");
+ const redirect=window.location.origin+"/";
+ authBusy=true;buttons.forEach(b=>b.disabled=true);
+ authMessage(["forgot","link","resend"].includes(action)?"Requesting email…":action==="login"?"Signing in…":"Please wait…");
+ try{
+  let response,notice="";
+  if(action==="signup"){
+   response=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,data:{full_name:$("#fchFullName").value.trim()}}});
+   notice="Check your inbox for a confirmation link. If you already have an account, sign in or reset your password. Signing up again won’t replace it.";
+  }else if(action==="login"){
+   response=await sb.auth.signInWithPassword({email,password});
+  }else if(action==="forgot"){
+   response=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirect});
+   notice="If an account matches, check your inbox and spam folder for a password reset link. Use the newest email.";
+  }else if(action==="resend"){
+   response=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:redirect}});
+   notice="If confirmation is pending, check your inbox and spam folder for the latest link.";
+  }else if(action==="link"){
+   response=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:redirect,shouldCreateUser:false}});
+   notice="If an account matches, check your inbox for the newest sign-in link.";
+  }else if(action==="update"){
+   const verified=await sb.auth.getUser();
+   if(!owner||verified.error||verified.data?.user?.id!==owner||currentUser?.id!==owner||!$("#fchAuthBackdrop").open)throw {code:"session_expired"};
+   response=await sb.auth.updateUser({password});
+   notice="Password saved. You’re signed in.";
+  }else if(action==="logout"){
+   response=await sb.auth.signOut({scope:"local"});
+  }else return;
+  if(response.error)throw response.error;
+  if(action==="logout"){hideAuth();toastNotice("Signed out.");return}
+  if(action==="login"||action==="signup"&&response.data?.session){
+   if(!response.data?.session?.user)throw {code:"session_expired"};
+   hideAuth();toastNotice("Signed in.");return
+  }
+  if(!$("#fchAuthBackdrop").open)return;
+  if(action==="signup")renderAuthMode("login");
+  if(action==="update"&&currentUser?.id===owner)renderAuthMode("account");
+  authMessage(notice,"success");
+ }catch(err){
+  if($("#fchAuthBackdrop").open)authMessage(authError(err),"error");
+ }finally{
+  authBusy=false;buttons.forEach(b=>b.disabled=false)
+ }
+}
 function patchSavedRow(id,patch,uid){const a=localRows(uid),i=a.findIndex(x=>x.id===id);if(i>=0){a[i]=Object.assign({},a[i],patch);setLocalRows(a,uid)}}
 const pendingCalculationInserts=new Map();
 async function insertCalculation(row,uid=currentUser?.id){
@@ -95,31 +258,28 @@ async function initSignedInUser(){
   await loadPreferences(uid);
   if(currentUser?.id!==uid)return;
   await syncSaved(uid);
-  if(currentUser?.id===uid&&$("#fchAuthBackdrop"))hideAuth();
+
  })().finally(()=>{if(userInitTask===task){userInitTask=null;userInitUid=null}});
  userInitTask=task;
  return task;
 }
 function bindAuth(){
  accountMarkup();
- $("#fchAuthForm").addEventListener("submit",async e=>{
-  e.preventDefault();const email=$("#fchEmail").value.trim(),password=$("#fchPassword").value,btn=$("#fchAuthSubmit");
-  if(!email||!password){authMessage("Enter your email and password.","error");return}
-  if(authMode==="signup"&&password.length<8){authMessage("Use a password with at least 8 characters.","error");return}
-  btn.disabled=true;btn.textContent=authMode==="signup"?"CREATING ACCOUNT…":"SIGNING IN…";authMessage("");
-  try{
-   if(authMode==="signup"){
-    const fullName=$("#fchFullName").value.trim();
-    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin,data:{full_name:fullName}}});
-    if(error)throw error;
-    authMessage(data.session?"Account created. Your workspace is ready.":"Account created. Check your email to confirm the address, then return here to sign in.","success");
-   }else{
-    const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
-    authMessage("Signed in. Syncing your workspace…","success");
-   }
-  }catch(err){authMessage(err.message||"Authentication failed. Try again.","error")}
-  finally{btn.disabled=false;btn.textContent=authMode==="signup"?"CREATE ACCOUNT ↗":"SIGN IN ↗"}
- });
+ const on=(s,fn)=>$(s).addEventListener("click",fn);
+ $("#fchAuthForm").addEventListener("submit",e=>{e.preventDefault();performAuth(authMode)});
+ on("#fchReveal",()=>reveal($("#fchPassword").type==="password"));
+ on("#fchForgot",()=>showAuth("forgot"));
+ on("#fchBack",()=>showAuth("login"));
+ on("#fchChangePassword",()=>showAuth("update"));
+ on("#fchSignOut",()=>performAuth("logout"));
+ on("#fchMagicLink",()=>performAuth("link"));
+ on("#fchResend",()=>performAuth("resend"));
+ on("#fchAuthClose",hideAuth);
+ on("#fchLegacyExport",exportLegacyArchive);
+ on("#fchAuthBackdrop",e=>{if(e.target.id==="fchAuthBackdrop")hideAuth()});
+ $("#fchAuthBackdrop").addEventListener("cancel",e=>{e.preventDefault();hideAuth()});
+ document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>renderAuthMode(b.dataset.authMode)));
+ updateAccountButton()
 }
 function dateLabel(d){return new Intl.DateTimeFormat("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(d)}
 function monthLabel(d){return new Intl.DateTimeFormat("en-IN",{month:"long",year:"numeric"}).format(d)}
@@ -344,37 +504,7 @@ function bindWorkspaceClicks(){
  document.addEventListener("click",e=>{
   const datePage=e.target.closest('[data-page="calendar"]');
   if(datePage){e.preventDefault();e.stopImmediatePropagation();document.body.classList.remove("sidebar-open");openCalendar();return}
-  if(e.target.closest("#accountButton")){
-   e.preventDefault();showAuth("login");
-   if(currentUser){
-    $("#fchAuthTitle").textContent="Account connected.";$("#fchAuthCopy").textContent=currentUser.email;
-    $("#fchAuthForm").classList.add("fch-hidden");
-    document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.add("fch-hidden"));
-    $("#fchMagicLink").textContent="SIGN OUT";
-   }else{
-    $("#fchAuthForm").classList.remove("fch-hidden");
-    document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));
-    $("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";
-   }
-   return;
-  }
-  if(e.target.closest("#fchAuthClose")||e.target.id==="fchAuthBackdrop"){hideAuth();return}
-  const mode=e.target.closest("[data-auth-mode]");
-  if(mode){
-   $("#fchAuthForm").classList.remove("fch-hidden");$("#fchMagicLink").textContent="SEND A SECURE EMAIL SIGN-IN LINK";
-   document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.remove("fch-hidden"));
-   renderAuthMode(mode.dataset.authMode);return;
-  }
-  if(e.target.closest("#fchLegacyExport")){exportLegacyArchive();return}
-  if(e.target.closest("#fchMagicLink")){
-   if(currentUser){sb.auth.signOut().then(({error})=>{if(error)authMessage(error.message,"error");else{hideAuth();toastNotice("Signed out.")}});return}
-   const email=$("#fchEmail").value.trim();if(!email){authMessage("Enter your email address first.","error");return}
-   $("#fchMagicLink").disabled=true;
-   sb.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin}})
-    .then(({error})=>authMessage(error?"Could not send the email link: "+error.message:"Check your inbox for a secure sign-in link.",error?"error":"success"))
-    .finally(()=>{$("#fchMagicLink").disabled=false});
-   return;
-  }
+  if(e.target.closest("#accountButton")){e.preventDefault();showAuth("login");return}
   if(e.target.closest("#fchSignInCalendar")){showAuth("login");return}
   if(e.target.closest("#saveResult")){
    const before=pendingSave;pendingSave=null;const uid=currentUser?.id||null;
@@ -420,14 +550,53 @@ function acceptSession(session,{initial=false}={}){
  }
 }
 bindAuth();
+let noticeTimer;
+function toastNotice(text){
+ const node=$("#toast");if(!node)return;
+ node.textContent=text;node.classList.add("show");clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>node.classList.remove("show"),3000);
+}
 document.addEventListener("click",capturePendingSave,true);
 document.addEventListener("click",capturePendingDelete,true);
 bindWorkspaceClicks();
-sb.auth.onAuthStateChange((event,session)=>{
- // The callback is synchronous; defer calls that use the Supabase client until after auth releases its lock.
- const initial=!authObserved;
- authObserved=true;acceptSession(session,{initial});
+const route=new URLSearchParams(window.location.search).get("auth");
+function emailReturn(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ const error=params.has("error")||params.has("error_code");
+ const tokens=params.has("access_token")&&params.has("refresh_token");
+ return {error,tokens,recovery:tokens&&params.get("type")==="recovery"};
+}
+const arrival=emailReturn();
+// Navigating to a link in this same tab may only change the hash. Let the
+// SDK process that new callback on startup, as it would in a fresh tab.
+window.addEventListener("hashchange",()=>{
+ const link=emailReturn();
+ if(link.tokens||link.error)location.reload();
 });
-sb.auth.getSession().then(({data,error})=>{if(error)console.warn("Supabase session could not load",error.message);if(!authObserved){authObserved=true;acceptSession(data?.session||null,{initial:true})}});
+function initialScreen(){
+ if(arrival.error||(arrival.tokens&&emailReturn().tokens)){
+  history.replaceState(history.state,"",location.pathname+location.search);
+  showAuth("login");authMessage("This email link is invalid or expired. Request a fresh link and open the newest email.","error");
+ }else if(!currentUser&&(route==="forgot"||route==="login"||window.fchAccountRequested))showAuth(route==="forgot"?"forgot":"login");
+ if(route==="login"||route==="forgot")history.replaceState(history.state,"",location.pathname);
+}
+sb.auth.onAuthStateChange((event,session)=>{
+ // Keep this callback synchronous. The SDK still holds its session lock.
+ const initial=!authObserved,previous=currentUser?.id;
+ authObserved=true;acceptSession(session,{initial});
+ const open=$("#fchAuthBackdrop").open;
+ if(event==="PASSWORD_RECOVERY"&&session?.user&&arrival.recovery){
+  arrival.recovery=false;showAuth("update");return
+ }
+ if(initial)initialScreen();
+ if(open&&previous!==currentUser?.id)hideAuth();
+});
+sb.auth.getSession().then(({data,error})=>{
+ if(error)throw error;
+ if(!authObserved){authObserved=true;acceptSession(data?.session||null,{initial:true});initialScreen()}
+}).catch(()=>{
+ if(!authObserved){authObserved=true;acceptSession(null,{initial:true});initialScreen()}
+ if($("#fchAuthBackdrop").open)authMessage("Couldn’t restore your session. Please sign in again.","error");
+});
 window.FCH_PLATFORM={openCalendar:openCalendar,showAuth:showAuth,client:sb,getLocalSaved:()=>localRows(),setLocalSaved:rows=>setLocalRows(rows),hasSessionCandidate:()=>!!currentUser?.id};
 })();

@@ -172,3 +172,38 @@ html[data-theme] {--fch-title:var(--fch-ui);--fch-numerals:var(--fch-ui)}
 #toolForm .csv-message:empty {display:none}
 @media(max-width:640px){#toolForm .csv-actions button {min-height:44px}}
 #toolForm #invMovements {min-height:150px!important}
+
+/* Account controls and responsive, keyboard-accessible sign-in dialog. */
+#accountButton[data-signed-in=false] {width:auto!important;min-width:64px!important;border-radius:9px!important;padding:0 10px!important;background:var(--accent)!important;color:var(--primary-on)!important;font:700 13px/1 var(--fch-ui)!important;white-space:nowrap}
+#accountButton[data-signed-in=true] {color:var(--accent)!important;background:var(--accent-soft)!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+#fchAuthBackdrop {box-sizing:border-box;margin:auto;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:none!important;backdrop-filter:none;overflow:auto;padding:12px;border:none}
+#fchAuthBackdrop::backdrop {background:rgba(4,14,27,.74);backdrop-filter:blur(5px)}
+#fchAuthBackdrop:not([open]) {display:none!important}
+body:has(#fchAuthBackdrop[open]) {overflow:hidden}
+#fchAuthBackdrop .fch-auth-panel {width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:none!important;background:var(--surface)!important;box-shadow:0 24px 90px #0004!important;border-radius:20px!important;padding:clamp(18px,5vw,30px)!important}
+#fchAuthBackdrop .fch-auth-kicker {font:700 14px var(--fch-ui)!important;color:var(--accent)!important;text-transform:none!important;letter-spacing:0!important}
+#fchAuthBackdrop .fch-auth-close {top:12px;right:12px;border:none;color:var(--muted);height:40px;width:40px;font-size:24px}
+#fchAuthTitle {font:700 28px/1.2 var(--fch-ui)!important;letter-spacing:-.03em!important;margin:18px 0 6px}
+#fchAuthCopy {overflow-wrap:anywhere;font-size:14px!important;margin-bottom:18px}
+#fchAuthBackdrop .fch-auth-tabs {background:var(--bg);gap:3px;padding:4px;border-radius:11px;margin-bottom:16px}
+#fchAuthBackdrop .fch-auth-tabs button,#fchAuthBackdrop .fch-auth-magic,#fchAuthSubmit {font:650 14px/1.25 var(--fch-ui)!important;letter-spacing:0!important;text-transform:none!important;border:none!important;min-height:44px!important;cursor:pointer;box-shadow:none!important}
+#fchAuthBackdrop .fch-auth-tabs button:not(.active){background:transparent!important;color:var(--muted)!important}
+#fchAuthBackdrop .fch-auth-tabs button.active {background:var(--surface-steel)!important;color:var(--ink)!important}
+#fchAuthSubmit {margin-top:5px;min-height:46px!important}
+#fchAuthBackdrop .fch-auth-field {margin:10px 0 13px}
+#fchAuthBackdrop .fch-auth-field label {font-size:13px!important;letter-spacing:0!important;text-transform:none!important}
+#fchAuthBackdrop .fch-auth-field input {width:100%;height:46px!important;font:400 16px var(--fch-ui)!important;background:var(--field)!important;border:1px solid var(--field-edge)!important;padding:10px 12px!important;border-radius:9px!important;color:var(--ink)!important}
+#fchAuthBackdrop .auth-secret {position:relative}
+#fchAuthBackdrop #fchPassword {padding-right:66px!important}
+#fchAuthBackdrop .auth-link,#fchReveal {background:none;border:0;font:600 13px/1.4 var(--fch-ui);padding:6px 0;cursor:pointer;color:var(--accent);min-height:34px}
+#fchReveal {position:absolute;right:0;top:0;padding:0 12px;height:100%}
+#fchAuthBackdrop .auth-link {display:block;margin:10px auto 0}
+#fchAuthBackdrop #fchForgot {margin:0;justify-self:end}
+#fchAuthBackdrop button:disabled {opacity:.6;cursor:wait}
+#fchAuthMessage {font:500 14px/1.5 var(--fch-ui)!important;margin:12px 0 0}
+#fchAuthMessage:empty {display:none}
+#fchAuthBackdrop button:focus-visible,#fchAuthBackdrop input:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:400px){#accountButton[data-signed-in=false]{min-width:52px!important;font-size:12px!important;padding:0 6px!important}}
+#fchAuthMessage.success {color:var(--accent)!important}
+#fchAuthMessage.error {color:#ffaca3!important}
+html[data-theme=light] #fchAuthMessage.error {color:#a32a26!important}
